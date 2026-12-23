@@ -14,6 +14,7 @@ import {
 import { setupBonusExpirationJob } from './jobs/bonus.jobs';
 import { setupSubscriptionRenewalJob } from './jobs/subscription.jobs';
 import { setupLaunchGrantJob } from './jobs/launch.jobs';
+import { setupPayoutJob } from './jobs/payout.jobs';
 import { setupSanctionCheckJob } from './jobs/sanction.jobs';
 import { setupSecurityAuditJob } from './jobs/security.jobs';
 
@@ -206,6 +207,7 @@ if (process.env.NODE_ENV !== 'test' && require.main === module) {
     setupBonusExpirationJob();
     setupSubscriptionRenewalJob();
     setupLaunchGrantJob();
+    setupPayoutJob();
     setupSanctionCheckJob();
     setupSecurityAuditJob();
   });

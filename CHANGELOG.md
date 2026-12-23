@@ -4,9 +4,28 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-23] — Mise en production de l'offre de lancement
+
+### Déployé
+- Fusion de `dev/local-work` dans `main` (`--no-ff`), déploiement Railway `c26e9d28` **SUCCESS** et reconstruction Vercel du frontend.
+- Migration `20261223120000_launch_grant_founder_tip` **appliquée en production** — journal de démarrage : `Applying migration 20261223120000_launch_grant_founder_tip` puis `All migrations have been successfully applied.` (backfill des comptes existants compris).
+- Vérifications post-déploiement : `https://solid-eat.com` **200**, bundle `index-D5qFwFmJ.js` contenant « Inclus pendant le lancement », « Sans pourboire », « Membre Fondateur » ; `https://api.solid-eat.com/health` **200** `database: connected` ; `GET /api/meals` **200** `total: 0` ; `POST /api/auth/login` (compte inexistant) **401** et non 500 → colonnes présentes.
+
+### Constaté (préexistant, non bloquant)
+- Le journal Railway répète `[Redis] connection error:` — le cache Upstash est injoignable depuis le conteneur ; l'application fonctionne sans (cache dégradé). À traiter séparément.
+- `⚠️ Clés VAPID non configurées` — notifications push réelles inactives en production.
+- Origine de préversion Vercel refusée par CORS sur `/api` : les URL `*.vercel.app` de préversion ne sont pas dans la liste blanche (attendu, ne concerne pas le domaine public).
+
 ## [Unreleased]
 
+### Corrigé
+- **Double paiement du cuisinier** : au ramassage, `payoutAfterPickup` déclenchait un transfert manuel même lorsque le paiement avait été réglé par destination charge — le cuisinier aurait reçu sa part **deux fois** (−5 € par repas pour la plateforme). Le reversement vit désormais dans `payout.service.ts` et ne transfère jamais un paiement `payoutReady`.
+- **Montant codé en dur** : le transfert versait 4,00 € quel que soit le repas, en ignorant le pourboire et la franchise (`transferNetAmountToCook`, supprimé). Le montant versé est le net exact enregistré au paiement (`payoutAmount`).
+- **Fonds bloqués** : un paiement encaissé sur la plateforme pendant un KYC incomplet marquait la réservation `PAYOUT_DONE` sans qu'aucun transfert n'ait lieu — l'argent devenait invisible et non récupérable. La réservation reste `PAID` tant que le transfert n'a pas réussi.
+- **Rattrapage automatique** : les nets en attente sont versés dès que le compte Connect devient capable de recevoir (webhook `account.updated`) et par un job quotidien à 03:30 (`jobs/payout.jobs.ts`).
+
 ### Ajouté
+- `backend/src/services/payout.service.ts` — reversements idempotents (`payoutTransferId`), rattrapage par compte et par lot ; 6 tests dédiés (suite backend **184/184**).
 - **Offre de lancement 2027 — implémentation (variante C)** : la vente de repas n'est plus conditionnée à un abonnement. `backend/src/services/access.service.ts` centralise les droits (`COMMISSION_CENTS=100`, `FRANCHISE_MEALS=10`, `MAX_TIP_CENTS=300`, `LAUNCH_GRANT_MONTHS=6`, `LAUNCH_GRANT_EXTENSION_MONTHS=6`, `getEntitlements`, `isPremiumUser`, `computeCommissionCents`).
 - `backend/src/services/launch.service.ts` : dotation de lancement à l'inscription (`initialLaunchGrantUntil`), attribution du badge **Membre Fondateur** avec rang (`tryAssignFounder`, cohorte plafonnée par `FOUNDER_COHORT_SIZE`, défaut 100), prolongation de 6 mois (`extendEligibleLaunchGrants`).
 - `backend/src/jobs/launch.jobs.ts` : job quotidien (04:00) de prolongation des dotations, enregistré dans `index.ts`.

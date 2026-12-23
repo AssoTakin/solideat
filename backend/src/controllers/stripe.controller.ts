@@ -424,6 +424,13 @@ export class StripeController {
           paidMealsSoldBeforePayoutReady: 0,
         },
       });
+
+      // Rattrapage : verser les nets encaissés sur la plateforme pendant que le KYC
+      // était incomplet (jusqu'à 3 repas par cuisinier).
+      const { releasePendingPayoutsForAccount } = await import('../services/payout.service');
+      releasePendingPayoutsForAccount(account.id).catch((error) => {
+        console.error('[Stripe] Rattrapage des reversements impossible:', error.message);
+      });
     }
   }
 }
