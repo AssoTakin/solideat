@@ -59,4 +59,17 @@ describe('CORS — liste blanche', () => {
     expect(fallback).toContain('http://localhost:5173');
     expect(fallback).toContain('capacitor://localhost');
   });
+
+  it('accepte solid-eat.fr même si FRONTEND_URL ne déclare que le .com', () => {
+    // Régression : le .fr sert le même bundle que le .com. Une variable
+    // d'environnement incomplète ne doit pas rendre le .fr inutilisable
+    // (« Erreur lors de la connexion » alors que l'API répond 401/200).
+    const onlyCom = buildAllowedOrigins({
+      FRONTEND_URL: 'https://solid-eat.com',
+    } as unknown as NodeJS.ProcessEnv);
+
+    expect(isAllowedOrigin('https://solid-eat.fr', onlyCom)).toBe(true);
+    expect(isAllowedOrigin('https://www.solid-eat.fr', onlyCom)).toBe(true);
+    expect(isAllowedOrigin('https://www.solid-eat.com', onlyCom)).toBe(true);
+  });
 });

@@ -19,6 +19,21 @@ const PREVIEW_ORIGIN_PATTERNS: RegExp[] = [
   /^https:\/\/solideat(-[a-z0-9-]+)?\.vercel\.app$/,
 ];
 
+/**
+ * Domaines publics du projet, autorisés quoi qu'il arrive.
+ *
+ * `solid-eat.fr` et `solid-eat.com` servent le même bundle : si le `.fr` n'est pas
+ * dans la liste blanche, le navigateur bloque chaque appel API et l'utilisateur lit
+ * « Erreur lors de la connexion » alors que l'API répond correctement. Une variable
+ * d'environnement incomplète ne doit pas pouvoir casser un domaine du projet.
+ */
+const PUBLIC_ORIGINS: string[] = [
+  'https://solid-eat.com',
+  'https://www.solid-eat.com',
+  'https://solid-eat.fr',
+  'https://www.solid-eat.fr',
+];
+
 /** Découpe une variable d'environnement « a,b,c » en liste propre. */
 export function parseOriginList(value?: string | null): string[] {
   if (!value) return [];
@@ -45,7 +60,8 @@ export function buildAllowedOrigins(env: NodeJS.ProcessEnv = process.env): strin
   const declared = parseOriginList(env.FRONTEND_URL);
   const base = declared.length > 0 ? declared : ['http://localhost:5173'];
 
-  const allowed = new Set<string>(base);
+  const allowed = new Set<string>(PUBLIC_ORIGINS);
+  base.forEach((origin) => allowed.add(origin));
   base.forEach((origin) => addWwwVariant(origin, allowed));
   parseOriginList(env.CORS_EXTRA_ORIGINS).forEach((origin) => allowed.add(origin));
 

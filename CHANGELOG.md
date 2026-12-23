@@ -4,6 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-23] — solid-eat.fr : connexion réparée (liste blanche CORS)
+
+### Corrigé
+- **« Erreur lors de la connexion » sur `solid-eat.fr`** : le `.fr` sert exactement le même bundle que le `.com` (même `assets/index-D5qFwFmJ.js`) et appelle la même API, mais son origine n'était pas dans la liste blanche CORS. Le navigateur bloquait la réponse (préflight `200` **sans** `access-control-allow-origin`), axios remontait une erreur réseau et le front affichait « Erreur de la connexion » au lieu du message de l'API. Ce n'était donc **pas** un problème de compte : les comptes sont communs aux deux domaines (une seule base, une seule API).
+- **Correction immédiate (sans déploiement)** : `CORS_EXTRA_ORIGINS=https://solid-eat.fr,https://www.solid-eat.fr` posée sur le service Railway `solideat` (redéploiement `347b8c97` SUCCESS). Vérifié en direct : préflight `.fr` **204** avec `ACAO=https://solid-eat.fr`, `.fr` `www` idem, `evil.com` **200 sans ACAO**, et dans un vrai navigateur le formulaire `.fr` affiche désormais « Email ou mot de passe incorrect » (vraie réponse de l'API) au lieu de l'erreur réseau.
+- **Correction durable (code)** : `backend/src/config/cors.ts` autorise **toujours** les quatre origines du projet (`solid-eat.com`, `www.solid-eat.com`, `solid-eat.fr`, `www.solid-eat.fr`) via `PUBLIC_ORIGINS`, indépendamment de `FRONTEND_URL`. Une variable d'environnement incomplète ne peut plus rendre un domaine du projet inutilisable. Test de régression ajouté (`FRONTEND_URL` limité au `.com` → le `.fr` reste accepté).
+
+### Ajouté
+- Tests : `config/__tests__/cors.test.ts` (cas « FRONTEND_URL ne déclare que le .com »). Suite backend **207/207**, `tsc --noEmit` sans erreur.
+
 ## [2026-12-23] — Connexion fiabilisée (email) et liens d'emails réparés
 
 ### Corrigé
