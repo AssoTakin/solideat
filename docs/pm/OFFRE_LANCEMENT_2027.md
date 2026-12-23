@@ -131,7 +131,35 @@ Premium 12 mois **+ vente autorisée** (5 €, commission 1 €) pour les 500 pr
 | **Pourboire optionnel** 1–3 €, 100 % reversé, sans commission | +0 à 3 € / repas, à la discrétion de l'acheteur | 0 € |
 | **Abonnement vendeur offert** aux 100 premiers cuisiniers | +9 €/mois | 0 € (manque à gagner théorique) |
 
-Résultat : net cuisinier de **4,55 à 7,55 €** sur un repas à 5 €, sans jamais transformer Solideat en plateforme de vente.
+Résultat : net cuisinier de **4,67 à 7,63 €** sur un repas à 5 €, sans jamais transformer Solideat en plateforme de vente.
+
+### Le calcul exact, centime par centime
+
+Tarif Stripe France : **1,5 % + 0,25 €** par transaction. Sur un repas à 5 € : frais Stripe = 0,25 + 0,08 = **0,33 €**.
+
+| Régime | Acheteur paie | Stripe prélève | Cuisinier reçoit | Solideat encaisse |
+|---|---|---|---|---|
+| Aujourd'hui (code actuel) | 5,00 € | 0,33 € | **3,67 €** | **1,00 €** |
+| Pendant la franchise (10 premiers repas) | 5,00 € | 0,33 € | **4,67 €** | **0,00 €** |
+| Franchise + pourboire 2 € | 7,00 € | 0,36 € | **6,64 €** | **0,00 €** |
+| Franchise + pourboire 3 € | 8,00 € | 0,37 € | **7,63 €** | **0,00 €** |
+
+**Point important** : la franchise n'est pas une dépense, c'est une **commission renoncée de 1,00 € par repas**. La plateforme ne perd pas d'argent : les frais Stripe restent intégralement refacturés au cuisinier via `application_fee_amount`. Le seul coût réel du programme est donc de **1 000 € maximum** (100 cuisiniers × 10 repas × 1 €), étalé sur l'année, et **0 € de trésorerie sortante**.
+
+Correction de l'estimation précédente : le net cuisinier en franchise est de **4,67 €**, pas 4,55 € — j'avais surestimé les frais Stripe à 0,45 €. Le code (`stripe.service.ts:242`) calcule bien 0,33 €.
+
+### Coût réel de fonctionnement (relevé le 2026-12-23)
+
+| Poste | Coût constaté |
+|---|---|
+| Railway (backend + base de staging, plan Hobby) | **5,00 $/mois** — facturé 5,00 $ les 27/08, 27/09, 27/10, 27/11 ; usage réel 4,10 $ couvert par le forfait |
+| Vercel (frontend) | offre Hobby, 0 € |
+| Supabase (PostgreSQL de production) | offre gratuite, 0 € |
+| **Total infrastructure** | **≈ 5 $/mois, soit ~4,60 €**, tous projets du workspace confondus |
+
+Autrement dit : le programme Fondateur coûte **1 000 € de commission renoncée au maximum sur l'année**, et l'infrastructure **~55 € sur l'année**. Le budget total du lancement tient sous les **1 100 €**, sans aucune dépense publicitaire. C'est le vrai argument : à ce prix, le risque financier du lancement est négligeable — le risque est le temps, pas l'argent.
+
+
 
 **Garde-fous à conserver**
 - Prix unique 5 €, sans option, sans supplément, sans « menu ».
@@ -319,9 +347,11 @@ Garde-fous `claim` : e-mail vérifié, CGU + charte acceptées, compte < 30 jour
 
 ### 7.11 Pourboire et franchise de commission (Stripe)
 
-**Pourboire** : montant ajouté au `PaymentIntent` de la réservation, `application_fee_amount` **inchangé** (le pourboire part intégralement au cuisinier via `transfer_data.amount`). Plafonné à 3 €, proposé à 1 €, 2 €, 3 € ou « merci, sans pourboire ». Stocké dans `Transaction.tipAmount` (nouvelle colonne, migration additive). Aucune commission prélevée dessus, aucun impact sur le prix affiché.
+**Pourboire** : montant ajouté au `PaymentIntent` de la réservation. `application_fee_amount` doit être recalculé sur le **montant total** (`estimateStripeFeeCents(meal + tip)`), sinon la plateforme absorbe les frais Stripe générés par le pourboire et perd 0,03 € par repas. Le cuisinier reçoit le reste, sans commission. Plafonné à 3 €, proposé à 1 €, 2 €, 3 € ou « merci, sans pourboire ». Stocké dans `Transaction.tipAmount` (nouvelle colonne, migration additive). Aucun impact sur le prix affiché.
 
-**Franchise** : compteur `User.paidMealsSold` (déjà présent en `mealsServed`) ; tant que `< 10`, `platformFeeAmount = 0` et la ligne « commission » du récapitulatif affiche « offerte (x/10) ». Au-delà, 1 €. Effet : le cuisinier voit son net passer de 3,67 € à ~4,55 € sur ses dix premiers repas — sans que l'acheteur paie un centime de plus, et sans toucher au récit solidaire.
+**Franchise** : compteur `User.mealsServed` (`schema.prisma:60`) ; tant que `< 10`, `platformFeeCents = estimateStripeFeeCents(amountCents)` — donc **0 € de commission Solideat**, mais **aucune perte** : les frais Stripe restent refacturés. Au-delà, `platformFeeCents = 100 + estimateStripeFeeCents(amountCents)`. Le récapitulatif affiche « commission offerte (x/10) ». Effet : le net cuisinier passe de 3,67 € à **4,67 €** sur ses dix premiers repas, sans que l'acheteur paie un centime de plus.
+
+**À ne pas confondre** : `paidMealsSoldBeforePayoutReady` (`schema.prisma:49`) est le compteur de KYC Connect, pas celui de la franchise. Deux compteurs distincts, deux usages distincts.
 
 **Contrainte de conception** : le pourboire ne doit **jamais** apparaître sur la fiche du repas ni dans la recherche. C'est un remerciement post-réservation, pas un prix déguisé.
 
