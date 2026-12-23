@@ -4,6 +4,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-23] — Mise en production de l'offre de lancement
+
+### Déployé
+- Fusion de `dev/local-work` dans `main` (`--no-ff`), déploiement Railway `c26e9d28` **SUCCESS** et reconstruction Vercel du frontend.
+- Migration `20261223120000_launch_grant_founder_tip` **appliquée en production** — journal de démarrage : `Applying migration 20261223120000_launch_grant_founder_tip` puis `All migrations have been successfully applied.` (backfill des comptes existants compris).
+- Vérifications post-déploiement : `https://solid-eat.com` **200**, bundle `index-D5qFwFmJ.js` contenant « Inclus pendant le lancement », « Sans pourboire », « Membre Fondateur » ; `https://api.solid-eat.com/health` **200** `database: connected` ; `GET /api/meals` **200** `total: 0` ; `POST /api/auth/login` (compte inexistant) **401** et non 500 → colonnes présentes.
+
+### Constaté (préexistant, non bloquant)
+- Le journal Railway répète `[Redis] connection error:` — le cache Upstash est injoignable depuis le conteneur ; l'application fonctionne sans (cache dégradé). À traiter séparément.
+- `⚠️ Clés VAPID non configurées` — notifications push réelles inactives en production.
+- Origine de préversion Vercel refusée par CORS sur `/api` : les URL `*.vercel.app` de préversion ne sont pas dans la liste blanche (attendu, ne concerne pas le domaine public).
+
 ## [Unreleased]
 
 ### Ajouté
