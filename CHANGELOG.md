@@ -4,6 +4,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-23] — Cache Redis sain et notifications push réellement actives
+
+### Corrigé
+- **`[Redis] connection error:` en boucle en production** — `REDIS_URL` n'était pas posée sur le service backend : `backend/src/config/redis.ts` retombait sur `redis://localhost:6379`, adresse inexistante dans le conteneur Railway, et `ioredis` réessayait indéfiniment. Conséquence réelle : le `CacheService` basculait sur une `Map` mémoire **par instance** — codes de vérification perdus au redéploiement, compteur anti-brute-force de connexion (5 essais / 30 min) remis à zéro à chaque redéploiement et non partagé entre instances. Un service **Redis (Key Value)** a été déployé dans le projet railway `robust-integrity` et le backend référence désormais `REDIS_URL=${{Redis.REDIS_URL}}` (URL interne, aucun secret recopié à la main).
+- **Notifications push silencieusement mortes** — aucune clé VAPID n'était configurée en production, donc `backend/src/index.ts` générait une paire **au démarrage de chaque conteneur**. Un abonnement push étant lié à la clé publique, chaque redéploiement rendait muets tous les abonnements déjà enregistrés, sans aucune erreur visible pour l'utilisateur. Une paire fixe est désormais posée sur Railway (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT=https://solid-eat.com`).
+- **La génération automatique de clés VAPID est désactivée en production** (`src/index.ts`) : hors développement elle logue une erreur explicite au lieu de fabriquer une paire éphémère qui casse les abonnements. La génération dans `.env` reste réservée au développement.
+- **Les clés VAPID étaient figées à l'import du module** (`push-notification.service.ts`) : une paire injectée après le chargement n'était jamais utilisée, et `getPublicKey()` renvoyait une valeur obsolète. Elles sont maintenant lues à chaque appel, et `setVapidDetails` est tenté paresseusement — une paire invalide dégrade le push (log) au lieu de faire planter le démarrage de l'API.
+
+### Ajouté
+- **`GET /health` expose l'état du cache** : `redis: connected | unavailable | timeout` (ping borné à 400 ms, sans effet sur le code HTTP — le cache reste optionnel par conception).
+- Tests : `services/__tests__/push-notification.vapid.test.ts` (clé publique relue dynamiquement, clés absentes ou invalides → aucun envoi, aucune exception). Suite backend **211/211**, `tsc --noEmit` sans erreur.
+- `README.md` : section « Cache Redis et notifications push (VAPID) » (variables, conséquence d'une `REDIS_URL` absente, règle « ne jamais régénérer la paire VAPID »), et correction de la ligne « Cache » (Railway Redis, plus Upstash).
+
 ## [2026-12-23] — solid-eat.fr : connexion réparée (liste blanche CORS)
 
 ### Corrigé

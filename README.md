@@ -207,7 +207,7 @@ npm run test:e2e      # Tests E2E (Playwright)
 | Frontend | Vercel | `https://solid-eat.fr` |
 | Backend | Railway | `https://api.solid-eat.com` |
 | Base de données | Supabase | PostgreSQL |
-| Cache | Upstash | Redis |
+| Cache | Railway (Redis Key Value) | Redis, URL interne `redis://…` |
 
 ### Environnements
 
@@ -218,6 +218,20 @@ npm run test:e2e      # Tests E2E (Playwright)
 | Production | `main` | `solideat` sur Railway | Live (`sk_live_...`) | Production |
 
 Voir `docs/dev/STATUT_DEPLOIEMENT.md` et `docs/dev/VARIABLES_RAILWAY.md` pour les détails complets.
+
+### Cache Redis et notifications push (VAPID)
+
+| Variable | Service | Rôle |
+|---|---|---|
+| `REDIS_URL` | backend | URL du cache. Référence Railway `${{Redis.REDIS_URL}}` : la valeur reste interne au projet. |
+| `VAPID_PUBLIC_KEY` | backend | Clé publique Web Push, servie au navigateur par `GET /api/push/key`. |
+| `VAPID_PRIVATE_KEY` | backend | Clé privée Web Push (secret, jamais exposée ni versionnée). |
+| `VAPID_SUBJECT` | backend | Identité de l'émetteur (`https://solid-eat.com` en production). |
+
+- **Sans `REDIS_URL`, le client retombe sur `redis://localhost:6379`** (`backend/src/config/redis.ts`), une adresse qui n'existe pas dans le conteneur : le log `[Redis] connection error:` se répète indéfiniment. Le cache bascule alors sur une `Map` mémoire **propre à chaque instance** : codes de vérification perdus au redéploiement, compteur anti-brute-force de connexion (5 essais / 30 min) remis à zéro à chaque redéploiement et non partagé entre instances.
+- **`GET /health` sonde Redis** (ping borné à 400 ms) et renvoie `redis: connected | unavailable | timeout`. Le champ n'affecte pas le code HTTP : le cache est optionnel par conception, une panne Redis ne doit pas faire échouer la sonde de la plateforme.
+- **Les clés VAPID doivent être posées une fois en production et ne jamais être régénérées.** Un abonnement push est lié à la clé publique : changer la paire rend silencieusement muets tous les abonnements déjà enregistrés. C'est pourquoi le back **ne génère plus de paire en production** (il logue une erreur explicite si les variables manquent) ; la génération automatique dans `.env` reste réservée au développement.
+- Test de bout en bout du push : ouvrir la page « Notifications » du site sur un vrai appareil, accepter, puis déclencher une notification (nouvelle réservation ou message) — un abonnement accepté mais aucun message reçu signale une paire VAPID qui a changé ou un service worker absent.
 
 ### CORS et préversions Vercel
 

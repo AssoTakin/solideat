@@ -2,15 +2,45 @@ import * as webpush from 'web-push';
 import prisma from '../config/database';
 import { getEntitlements } from './access.service';
 
-// Configuration Web Push (à configurer avec les clés VAPID)
-const vapidPublicKey = process.env.VAPID_PUBLIC_KEY || '';
-const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY || '';
-const vapidSubject = process.env.VAPID_SUBJECT || 'mailto:contact@solideat.fr';
+// Configuration Web Push.
+//
+// Les clés sont lues à chaque appel, jamais figées à l'import : une paire
+// générée au démarrage (dev) ou injectée tardivement (Railway) doit être prise
+// en compte, sinon le serveur signe avec une clé que le navigateur ne connaît
+// pas et les abonnements existants deviennent silencieusement morts.
+const DEFAULT_VAPID_SUBJECT = 'mailto:contact@solideat.fr';
 
-if (vapidPublicKey && vapidPrivateKey) {
-  webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
-} else {
-  console.warn("⚠️ Clés VAPID non configurées. Les notifications push réelles seront inactives.");
+function vapidConfig() {
+  return {
+    publicKey: process.env.VAPID_PUBLIC_KEY || '',
+    privateKey: process.env.VAPID_PRIVATE_KEY || '',
+    subject: process.env.VAPID_SUBJECT || DEFAULT_VAPID_SUBJECT,
+  };
+}
+
+let vapidConfigured = false;
+
+/**
+ * Configure web-push à la première utilisation réussie.
+ * Ne lève jamais : une paire invalide doit dégrader le push, pas tuer l'API.
+ */
+function ensureVapid(): boolean {
+  const { publicKey, privateKey, subject } = vapidConfig();
+  if (!publicKey || !privateKey) return false;
+  if (!vapidConfigured) {
+    try {
+      webpush.setVapidDetails(subject, publicKey, privateKey);
+      vapidConfigured = true;
+    } catch (error) {
+      console.error('[Push] Clés VAPID invalides, push désactivé:', (error as Error).message);
+      return false;
+    }
+  }
+  return true;
+}
+
+if (!ensureVapid()) {
+  console.warn('⚠️ Clés VAPID non configurées. Les notifications push réelles seront inactives.');
 }
 
 export interface PushSubscription {
@@ -26,7 +56,7 @@ export class PushNotificationService {
    * Retourne la clé publique VAPID configurée
    */
   getPublicKey(): string {
-    return process.env.VAPID_PUBLIC_KEY || '';
+    return vapidConfig().publicKey;
   }
 
   /**
@@ -84,8 +114,8 @@ export class PushNotificationService {
     data?: any;
     link?: string;
   }): Promise<void> {
-    // Si les clés ne sont pas configurées, on ne fait rien
-    if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+    // Si les clés ne sont pas configurées (ou invalides), on ne fait rien
+    if (!ensureVapid()) {
       return;
     }
 
