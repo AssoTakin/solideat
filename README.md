@@ -219,6 +219,19 @@ npm run test:e2e      # Tests E2E (Playwright)
 
 Voir `docs/dev/STATUT_DEPLOIEMENT.md` et `docs/dev/VARIABLES_RAILWAY.md` pour les détails complets.
 
+### CORS et préversions Vercel
+
+L'API n'accepte que les origines déclarées, plus les préversions Vercel du projet.
+
+| Variable | Rôle |
+|---|---|
+| `FRONTEND_URL` | Origines autorisées, séparées par des virgules (ex. `https://solid-eat.com,https://solid-eat.fr`). Les variantes `www` sont ajoutées automatiquement. |
+| `CORS_EXTRA_ORIGINS` | Origines ponctuelles supplémentaires (staging, tunnel local, domaine de test), séparées par des virgules. |
+
+- Les URL de préversion (`https://solideat-<hash>-<équipe>.vercel.app`, `https://solideat-git-<branche>-<équipe>.vercel.app`) sont acceptées automatiquement : elles changent à chaque commit et n'ont pas à être listées. Le motif est ancré sur `solideat` — `solideat.evil.vercel.app` ou `solid-eat.com.evil.com` sont refusés.
+- Une origine refusée ne provoque **pas** d'erreur serveur : l'API répond sans en-tête CORS (le navigateur bloque) et journalise `[CORS] Origine refusée: …`.
+- ⚠️ Une préversion appelle la **même API et la même base** que la production. Ne pas tester de paiement réel depuis une préversion sans précaution.
+
 ## 📄 Licence
 
 [À définir]

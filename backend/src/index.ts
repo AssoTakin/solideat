@@ -15,6 +15,7 @@ import { setupBonusExpirationJob } from './jobs/bonus.jobs';
 import { setupSubscriptionRenewalJob } from './jobs/subscription.jobs';
 import { setupLaunchGrantJob } from './jobs/launch.jobs';
 import { setupPayoutJob } from './jobs/payout.jobs';
+import { buildAllowedOrigins, buildCorsOptions } from './config/cors';
 import { setupSanctionCheckJob } from './jobs/sanction.jobs';
 import { setupSecurityAuditJob } from './jobs/security.jobs';
 
@@ -51,27 +52,9 @@ const app = express();
 const prisma = new PrismaClient();
 const PORT = process.env.PORT || 3000;
 
-// Configuration CORS dynamique (supporte les variantes www/non-www et mobiles)
-const allowedOrigins = process.env.FRONTEND_URL
-  ? process.env.FRONTEND_URL.split(',').map((url) => url.trim())
-  : ['http://localhost:5173'];
-
-const originsWithVariants = [...allowedOrigins];
-allowedOrigins.forEach((origin) => {
-  if (origin.startsWith('https://') && !origin.includes('www.')) {
-    originsWithVariants.push(origin.replace('https://', 'https://www.'));
-  } else if (origin.startsWith('https://www.')) {
-    originsWithVariants.push(origin.replace('https://www.', 'https://'));
-  } else if (origin.startsWith('http://') && !origin.includes('www.')) {
-    originsWithVariants.push(origin.replace('http://', 'http://www.'));
-  } else if (origin.startsWith('http://www.')) {
-    originsWithVariants.push(origin.replace('http://www.', 'http://'));
-  }
-});
-
-// Ajouter les schémas mobiles Capacitor pour éviter des soucis CORS sur iOS/Android
-originsWithVariants.push('capacitor://localhost');
-originsWithVariants.push('http://localhost'); // Android local webview origin
+// Liste blanche CORS : origines déclarées (FRONTEND_URL, CORS_EXTRA_ORIGINS) et
+// préversions Vercel du projet. Voir src/config/cors.ts.
+const allowedOrigins = buildAllowedOrigins();
 
 // Middleware
 app.use(
@@ -93,21 +76,9 @@ app.use(
     crossOriginEmbedderPolicy: false,
   })
 );
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Permettre les requêtes sans origine (ex: outils de test API, requêtes serveurs)
-      if (!origin) return callback(null, true);
 
-      if (originsWithVariants.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`Non autorisé par CORS: ${origin}`));
-      }
-    },
-    credentials: true,
-  })
-);
+app.use(cors(buildCorsOptions(allowedOrigins)));
+
 // Ajouter les headers de sécurité manquants
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');

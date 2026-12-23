@@ -33,6 +33,9 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 
 ## [Unreleased]
 
+### Corrigé
+- **Préversions Vercel inutilisables (CORS)** : toute URL `*.vercel.app` de préversion était refusée et le refus levait une erreur Express transformée en **500** (`Unhandled error in Express handler: Non autorisé par CORS`). La liste blanche vit dans `backend/src/config/cors.ts` : origines déclarées (`FRONTEND_URL`, variantes `www`), nouvelle variable `CORS_EXTRA_ORIGINS`, et préversions du projet (`solideat-<hash>-<équipe>.vercel.app`, `solideat-git-<branche>-…`) acceptées automatiquement. Un refus renvoie désormais l'absence d'en-tête CORS (blocage navigateur) et une ligne `[CORS] Origine refusée: …`, sans 500. Motif ancré sur `solideat` : `solideat.evil.vercel.app` et `solid-eat.com.evil.com` restent refusés. Tests : 6 unitaires + 5 HTTP (supertest), suite backend **195/195**.
+
 ### Ajouté
 - **Offre de lancement 2027 — implémentation (variante C)** : la vente de repas n'est plus conditionnée à un abonnement. `backend/src/services/access.service.ts` centralise les droits (`COMMISSION_CENTS=100`, `FRANCHISE_MEALS=10`, `MAX_TIP_CENTS=300`, `LAUNCH_GRANT_MONTHS=6`, `LAUNCH_GRANT_EXTENSION_MONTHS=6`, `getEntitlements`, `isPremiumUser`, `computeCommissionCents`).
 - `backend/src/services/launch.service.ts` : dotation de lancement à l'inscription (`initialLaunchGrantUntil`), attribution du badge **Membre Fondateur** avec rang (`tryAssignFounder`, cohorte plafonnée par `FOUNDER_COHORT_SIZE`, défaut 100), prolongation de 6 mois (`extendEligibleLaunchGrants`).
