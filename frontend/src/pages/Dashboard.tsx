@@ -396,7 +396,9 @@ export default function Dashboard() {
             </div>
 
             {/* Statistiques environnementales (Premium uniquement) */}
-            {user?.subscriptionType !== 'FREE' && <EnvironmentalStats />}
+            {(user?.entitlements?.isPremium ?? (!!user?.subscriptionType && user?.subscriptionType !== 'FREE')) && (
+              <EnvironmentalStats />
+            )}
 
             {/* Bonus donateurs */}
             <BonusDonorList />

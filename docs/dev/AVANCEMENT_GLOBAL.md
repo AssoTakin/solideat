@@ -1,8 +1,9 @@
 # AVANCEMENT GLOBAL - SOLID'EAT
 
-**Date** : 2026-08-20  
+**Date** : 2026-08-20 — **dernière vérification de production : 2026-12-23**
 **Agent** : SolidProjectBot  
-**Statut** : MVP P0 finalisé - Développement P1 en attente
+**Statut** : MVP P0 finalisé, déployé en production ; activité commerciale à l'arrêt (0 repas en ligne au 2026-12-23).
+**État vérifié le 2026-12-23** : voir `docs/scrum/POINT_PROJET_2026-12-23.md` (production, domaines, dépôt, KPI, plan de relance).
 
 ---
 

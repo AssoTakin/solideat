@@ -1,6 +1,7 @@
 import prisma from '../config/database';
 import { notificationService } from './notification.service';
 import { emailService } from './email.service';
+import { isPremiumUser } from './access.service';
 
 export class BadgeService {
   /**
@@ -50,7 +51,7 @@ export class BadgeService {
     }
 
     // Badge "Héros anti-gaspillage" (premium uniquement) : 10 repas sauvés
-    if (user.subscriptionType !== 'FREE' && (user.mealsSaved || 0) >= 10) {
+    if (isPremiumUser(user) && (user.mealsSaved || 0) >= 10) {
       await this.awardBadge(userId, 'badge-hero-anti-gaspillage');
     }
   }

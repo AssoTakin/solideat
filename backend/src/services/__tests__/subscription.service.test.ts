@@ -85,15 +85,40 @@ describe('SubscriptionService', () => {
   });
 
   describe('getCurrentSubscription', () => {
-    it('should return FREE subscription for free user', async () => {
+    it("should return FREE subscription for a free user outside the launch offer", async () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         subscriptionType: 'FREE',
+        launchGrantUntil: new Date('2000-01-01'),
       });
 
       const result = await subscriptionService.getCurrentSubscription('user-id');
 
       expect(result.type).toBe('FREE');
       expect(result.active).toBe(false);
+      expect(result.isPremium).toBe(false);
+    });
+
+    it("should expose the free premium access granted by the launch offer (variant C)", async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        subscriptionType: 'FREE',
+        launchGrantUntil: new Date('2099-01-01'),
+        isFounder: true,
+        founderNumber: 12,
+        mealsServed: 3,
+      });
+
+      const result = await subscriptionService.getCurrentSubscription('user-id');
+
+      expect(result.type).toBe('LAUNCH_GRANT');
+      expect(result.active).toBe(true);
+      expect(result.isPremium).toBe(true);
+      expect(result.launchGrant).toBe(true);
+      expect(result.source).toBe('launch_grant');
+      expect(result.isFounder).toBe(true);
+      expect(result.founderNumber).toBe(12);
+      // Franchise : 10 repas offerts, 3 déjà servis
+      expect(result.commissionCents).toBe(0);
+      expect(result.franchiseMealsRemaining).toBe(7);
     });
 
     it('should return active subscription for premium user', async () => {

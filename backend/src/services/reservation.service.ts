@@ -5,6 +5,7 @@ import { sanctionService } from './sanction.service';
 import { bonusDonorService } from './bonus-donor.service';
 import { notificationService } from './notification.service';
 import { pushNotificationService } from './push-notification.service';
+import { computeCommissionCents, isPremiumUser, MAX_TIP_CENTS } from './access.service';
 
 export class ReservationService {
   /**
@@ -143,7 +144,7 @@ export class ReservationService {
     // Incrémenter le compteur de repas reçus
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionType: true },
+      select: { subscriptionType: true, launchGrantUntil: true },
     });
 
     const updateData: any = {
@@ -153,7 +154,7 @@ export class ReservationService {
     };
 
     // Si le repas était dans "Sauvez-les", incrémenter mealsSaved (premium uniquement)
-    if (meal.inSaveThem && user?.subscriptionType !== 'FREE') {
+    if (meal.inSaveThem && isPremiumUser(user)) {
       updateData.mealsSaved = {
         increment: 1,
       };
@@ -476,7 +477,11 @@ export class ReservationService {
    * Initie le paiement Stripe pour une réservation de repas premium.
    * Retourne le clientSecret du PaymentIntent.
    */
-  async initiatePayment(reservationId: string, userId: string): Promise<{ clientSecret: string; paymentIntentId: string }> {
+  async initiatePayment(
+    reservationId: string,
+    userId: string,
+    tipCents = 0
+  ): Promise<{ clientSecret: string; paymentIntentId: string; tipCents: number; commissionCents: number }> {
     const reservation = await prisma.reservation.findUnique({
       where: { id: reservationId },
       include: {
@@ -488,6 +493,7 @@ export class ReservationService {
                 email: true,
                 stripeCustomerId: true,
                 stripeConnectedAccountId: true,
+                mealsServed: true,
               },
             },
           },
@@ -529,16 +535,23 @@ export class ReservationService {
       reservation.user.email || ''
     );
 
+    // Franchise de lancement : commission nulle sur les 10 premiers repas du cuisinier.
+    const commissionCents = computeCommissionCents(reservation.meal.cook.mealsServed);
+    const safeTipCents = Math.max(0, Math.min(Math.round(tipCents), MAX_TIP_CENTS));
+
     const paymentIntent = await stripeService.createMealPaymentIntent(
       buyerCustomerId,
       reservation.meal.cook.stripeConnectedAccountId,
-      reservation.id
+      reservation.id,
+      Math.round((reservation.meal.price || 5) * 100),
+      { tipCents: safeTipCents, commissionCents }
     );
 
     await prisma.reservation.update({
       where: { id: reservationId },
       data: {
         stripePaymentIntentId: paymentIntent.id,
+        tipAmount: safeTipCents / 100,
       },
     });
 
@@ -549,7 +562,9 @@ export class ReservationService {
     return {
       clientSecret: paymentIntent.client_secret,
       paymentIntentId: paymentIntent.id,
-    }
+      tipCents: safeTipCents,
+      commissionCents,
+    };
   }
 
   /**

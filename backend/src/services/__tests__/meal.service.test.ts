@@ -95,11 +95,12 @@ describe('MealService', () => {
       expect(prisma.meal.create).toHaveBeenCalled();
     });
 
-    it('devrait échouer si le quota hebdomadaire est atteint (FREE)', async () => {
+    it('devrait échouer si le quota hebdomadaire est atteint (membre gratuit hors lancement)', async () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         subscriptionType: 'FREE',
+        launchGrantUntil: new Date('2000-01-01'), // offre de lancement terminée
       });
-      (prisma.meal.count as jest.Mock).mockResolvedValue(1); // Quota atteint
+      (prisma.meal.count as jest.Mock).mockResolvedValue(1); // Quota gratuit = 1 repas/semaine
 
       await expect(mealService.createMeal('user-123', mockMealData)).rejects.toThrow(
         'Quota hebdomadaire atteint'
@@ -164,11 +165,25 @@ describe('MealService', () => {
       expect(result.allowed).toBe(true);
     });
 
-    it('devrait refuser si quota atteint (FREE)', async () => {
+    it("devrait appliquer le quota premium (3) pendant l'offre de lancement", async () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         subscriptionType: 'FREE',
+        launchGrantUntil: new Date('2099-01-01'),
       });
-      (prisma.meal.count as jest.Mock).mockResolvedValue(1); // Quota atteint
+      (prisma.meal.count as jest.Mock).mockResolvedValue(1);
+
+      const result = await mealService.checkWeeklyQuota('user-123');
+
+      expect(result.allowed).toBe(true);
+      expect(result.limit).toBe(3);
+    });
+
+    it('devrait refuser si quota atteint (membre gratuit hors lancement)', async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        subscriptionType: 'FREE',
+        launchGrantUntil: new Date('2000-01-01'), // offre de lancement terminée
+      });
+      (prisma.meal.count as jest.Mock).mockResolvedValue(1); // Quota gratuit = 1 repas/semaine
 
       const result = await mealService.checkWeeklyQuota('user-123');
 

@@ -105,7 +105,12 @@ describe('Subscriptions API Integration Tests (US-033, US-034, US-035)', () => {
   });
 
   describe('GET /api/subscriptions/current', () => {
-    it('devrait retourner l\'abonnement actuel pour un utilisateur gratuit', async () => {
+    it("devrait retourner l'abonnement actuel pour un utilisateur gratuit hors offre de lancement", async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        ...mockUser,
+        launchGrantUntil: new Date('2000-01-01'),
+      });
+
       const response = await request(app)
         .get('/api/subscriptions/current')
         .set('Authorization', `Bearer ${authToken}`)
@@ -115,6 +120,25 @@ describe('Subscriptions API Integration Tests (US-033, US-034, US-035)', () => {
       expect(response.body.data).toBeDefined();
       expect(response.body.data.type).toBe('FREE');
       expect(response.body.data.active).toBe(false);
+    });
+
+    it("devrait accorder l'accès premium gratuit pendant l'offre de lancement (variante C)", async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        ...mockUser,
+        launchGrantUntil: new Date('2099-01-01'),
+        mealsServed: 25, // franchise de 10 repas dépassée
+      });
+
+      const response = await request(app)
+        .get('/api/subscriptions/current')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body.data.type).toBe('LAUNCH_GRANT');
+      expect(response.body.data.active).toBe(true);
+      expect(response.body.data.isPremium).toBe(true);
+      expect(response.body.data.launchGrant).toBe(true);
+      expect(response.body.data.commissionCents).toBe(100);
     });
 
     it('devrait retourner l\'abonnement actif pour un utilisateur premium', async () => {

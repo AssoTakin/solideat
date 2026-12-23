@@ -156,7 +156,14 @@ export default function SubscriptionPlans() {
     );
   }
 
-  const isPremium = user?.subscriptionType && user.subscriptionType !== 'FREE';
+  const isPremium =
+    user?.entitlements?.isPremium ?? (!!user?.subscriptionType && user.subscriptionType !== 'FREE');
+  const entitlements = user?.entitlements;
+  const launchOfferActive = !!entitlements?.hasLaunchGrant;
+  const grantEndDate = entitlements?.launchGrantUntil
+    ? new Date(entitlements.launchGrantUntil).toLocaleDateString('fr-FR')
+    : null;
+  const franchiseRemaining = entitlements?.franchiseMealsRemaining ?? 0;
 
   return (
     <div
@@ -178,11 +185,43 @@ export default function SubscriptionPlans() {
         }}
       >
         <h1 style={{ fontSize: '20px', fontWeight: 'bold', color: colors.textPrimary, margin: 0 }}>
-          Plans d'abonnement
+          Votre accès
         </h1>
       </div>
 
       <main style={{ padding: '16px', maxWidth: '1200px', margin: '0 auto', ...getMainContentStyle(false) }}>
+        {/* Offre de lancement 2027 : l'accès premium est inclus, la vente est gratuite */}
+        {launchOfferActive && (
+          <div
+            style={{
+              backgroundColor: `${colors.primary}10`,
+              border: `2px solid ${colors.primary}40`,
+              borderRadius: '12px',
+              padding: '16px',
+              marginBottom: '24px',
+            }}
+          >
+            <h2 style={{ fontSize: '18px', fontWeight: 'bold', color: colors.textPrimary, marginBottom: '8px' }}>
+              Tout est inclus pendant le lancement
+            </h2>
+            <p style={{ fontSize: '14px', color: colors.textPrimary, margin: '4px 0', lineHeight: 1.5 }}>
+              Votre accès premium est offert{grantEndDate ? ` jusqu'au ${grantEndDate}` : ''} — sans carte
+              bancaire, sans engagement. Publier et vendre des repas est gratuit pour tous : Solideat se
+              rémunère uniquement par une commission de 1 € par repas vendu.
+            </p>
+            <p style={{ fontSize: '14px', color: colors.textPrimary, margin: '4px 0', lineHeight: 1.5 }}>
+              {franchiseRemaining > 0
+                ? `Commission offerte sur vos 10 premiers repas vendus (${franchiseRemaining} restant${franchiseRemaining > 1 ? 's' : ''}).`
+                : 'Vous recevez 3,67 € par repas de 5 € vendu, frais de transaction déduits.'}
+            </p>
+            {entitlements?.isFounder && (
+              <p style={{ fontSize: '14px', color: colors.primary, fontWeight: 'bold', margin: '8px 0 0 0' }}>
+                ★ Membre Fondateur n°{entitlements.founderNumber} — badge permanent
+              </p>
+            )}
+          </div>
+        )}
+
         {error && (
           <div
             style={{
@@ -453,7 +492,7 @@ export default function SubscriptionPlans() {
 
                 <button
                   onClick={() => handleSubscribe(plan.id)}
-                  disabled={isCurrentPlan}
+                  disabled={isCurrentPlan || launchOfferActive}
                   style={{
                     width: '100%',
                     padding: '14px',
@@ -463,15 +502,17 @@ export default function SubscriptionPlans() {
                     borderRadius: '8px',
                     fontSize: '16px',
                     fontWeight: 'bold',
-                    cursor: isCurrentPlan ? 'not-allowed' : 'pointer',
-                    opacity: isCurrentPlan ? 0.6 : 1,
+                    cursor: isCurrentPlan || launchOfferActive ? 'not-allowed' : 'pointer',
+                    opacity: isCurrentPlan || launchOfferActive ? 0.6 : 1,
                   }}
                 >
-                  {isCurrentPlan
-                    ? 'Déjà abonné'
-                    : isPremium
-                      ? 'Choisir cette formule'
-                      : `S'abonner - ${plan.price}€/${plan.period === 'week' ? 'semaine' : plan.period === 'month' ? 'mois' : 'an'}`}
+                  {launchOfferActive
+                    ? 'Inclus pendant le lancement'
+                    : isCurrentPlan
+                      ? 'Déjà abonné'
+                      : isPremium
+                        ? 'Choisir cette formule'
+                        : `S'abonner - ${plan.price}€/${plan.period === 'week' ? 'semaine' : plan.period === 'month' ? 'mois' : 'an'}`}
                 </button>
               </div>
             );

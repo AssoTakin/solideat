@@ -76,8 +76,11 @@ describe('Quotas API Integration Tests (US-047)', () => {
   });
 
   describe('GET /api/users/me/quotas', () => {
-    it('devrait récupérer les quotas pour un utilisateur gratuit', async () => {
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockUser);
+    it("devrait récupérer les quotas premium pendant l'offre de lancement (membre gratuit)", async () => {
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({
+        ...mockUser,
+        launchGrantUntil: new Date('2099-01-01'),
+      });
 
       const now = new Date();
       const dayOfWeek = now.getDay();
@@ -103,8 +106,9 @@ describe('Quotas API Integration Tests (US-047)', () => {
 
       expect(response.body.success).toBe(true);
       expect(response.body.data).toBeDefined();
-      expect(response.body.data.weekly.reservations.limit).toBe(1); // Gratuit
-      expect(response.body.data.weekly.proposals.limit).toBe(1); // Gratuit
+      expect(response.body.data.weekly.reservations.limit).toBe(3); // Premium offert
+      expect(response.body.data.weekly.proposals.limit).toBe(3); // Premium offert
+      // Le plafond mensuel combiné (annulations + non récupérés) reste plafonné à 4
       expect(response.body.data.monthly.cancellations.limit).toBe(4);
       expect(response.body.data.monthly.notPickedUp.limit).toBe(2);
     });

@@ -16,7 +16,7 @@ export default function Help() {
     {
       id: '1',
       question: 'Comment fonctionnent les quotas ?',
-      answer: 'Les membres gratuits peuvent réserver 1 repas par semaine et proposer 1 repas par semaine. Les membres premium ont des quotas plus élevés. Les quotas sont réinitialisés chaque lundi.',
+      answer: 'Pendant l\'offre de lancement, tout le monde bénéficie des quotas les plus élevés : 3 réservations et 3 propositions de repas par semaine. Les quotas sont réinitialisés chaque lundi.',
     },
     {
       id: '2',
@@ -26,7 +26,7 @@ export default function Help() {
     {
       id: '3',
       question: 'Qu\'est-ce que "Anti-Gaspi" ?',
-      answer: '"Anti-Gaspi" est une fonctionnalité premium qui vous permet de réserver des repas qui vont expirer dans moins de 24h. Cela aide à réduire le gaspillage alimentaire et vous permet de gagner des badges.',
+      answer: '"Anti-Gaspi" vous permet de réserver des repas qui vont expirer dans moins de 24h. Cela aide à réduire le gaspillage alimentaire et vous permet de gagner des badges. Accessible à tous, sans abonnement.',
     },
     {
       id: '4',
@@ -36,7 +36,7 @@ export default function Help() {
     {
       id: '5',
       question: 'Quelles sont les différences entre gratuit et premium ?',
-      answer: 'Les membres premium bénéficient de quotas plus élevés, accès aux filtres avancés, statistiques d\'impact environnemental, et peuvent proposer jusqu\'à 4 parts par repas.',
+      answer: 'Il n\'y a plus rien à payer pour utiliser Solideat : pendant l\'offre de lancement, toutes les fonctionnalités (quotas élevés, filtres avancés, statistiques d\'impact, jusqu\'à 4 parts par repas) sont incluses. La plateforme se rémunère par une commission de 1 € par repas vendu, offerte sur les 10 premiers repas de chaque cuisinier.',
     },
     {
       id: '6',

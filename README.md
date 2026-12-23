@@ -1,5 +1,8 @@
 # SOLID'EAT - Plateforme de cuisine collaborative entre particuliers
 
+> Dernière mise à jour : 2026-12-23
+> Journal des changements : `CHANGELOG.md`
+
 **SOLID'EAT** est une plateforme qui permet aux particuliers de partager leurs repas cuisinés, de réduire le gaspillage alimentaire et de créer du lien social autour de la cuisine.
 
 ## 📋 Vue d'ensemble
@@ -14,7 +17,41 @@ SOLID'EAT connecte les cuisiniers amateurs qui ont préparé trop de repas avec 
 - **Base de données** : Supabase PostgreSQL (ou PostgreSQL 15+ avec Prisma ORM)
 - **Cache/Queue** : Redis 7+ (Upstash recommandé)
 - **Stockage** : Cloudinary (images)
-- **Paiements** : Stripe (abonnements + repas premium 5€)
+- **Paiements** : Stripe (repas 5 € + commission 1 € + pourboire, Stripe Connect Express pour les cuisiniers)
+
+## 💶 Modèle économique et accès (offre de lancement 2027)
+
+Le produit a changé de logique en décembre 2026 : **rien n'est payant pour vendre**. L'abonnement premium n'est plus un produit vendu, il est **inclus gratuitement** pendant l'offre de lancement.
+
+**Prix et rémunération**
+
+- **Prix d'un repas figé à 5 €** (constante `meal.service.ts`). Pas de fourchette, pas de négociation : au-delà, l'activité bascule dans la restauration au sens juridique (HACCP, TVA, cotisations).
+- **Commission Solideat de 1 € par repas vendu**, prélevée via `application_fee_amount` (Stripe Connect).
+- **Franchise : commission offerte sur les 10 premiers repas vendus** de chaque cuisinier.
+- **Pourboire facultatif de 0 à 3 €**, intégralement reversé au cuisinier et **jamais commissionné**.
+- Frais Stripe estimés : `25 + round(montant × 1,5 %)` centimes, soit **0,33 € sur un repas de 5 €**.
+
+Nets cuisinier : **3,67 €** (commission 1 €) · **4,67 €** (franchise) · **6,64 €** (franchise + pourboire 2 €).
+
+**Droits accordés à tous pendant l'offre de lancement**
+
+| Droit | Membre gratuit | Abonné payant (hérité) |
+|---|---|---|
+| Repas publiés / semaine | 3 | 3 |
+| Annulations / mois | 12 | 12 |
+| Rayon de visibilité | 20 km | 20 km |
+| Filtres avancés, masquage, statistiques | inclus | inclus |
+| Vente de repas | gratuite | gratuite |
+
+L'offre court **6 mois, prolongée de 6 mois** si l'utilisateur a publié au moins un repas dans les 60 jours (`launchGrantUntil`, `launchGrantExtended`). Les **100 premiers cuisiniers** reçoivent en plus un **badge Membre Fondateur** permanent (`isFounder`, `founderNumber`).
+
+**Source de vérité des droits : le backend.** `backend/src/services/access.service.ts` calcule les droits (`getEntitlements`) ; `GET /api/users/me` renvoie un objet `entitlements` et `GET /api/subscriptions/current` renvoie `isPremium` / `hasLaunchGrant`. **Le frontend ne doit jamais déduire un droit de `subscriptionType` seul** — il lit `entitlements.isPremium` (avec repli historique sur `active`).
+
+**Variables d'environnement ajoutées** : `FOUNDER_COHORT_SIZE` (défaut `100`). Le job `jobs/launch.jobs.ts` prolonge les dotations chaque nuit à 04:00.
+
+**Migration** : `backend/prisma/migrations/20261223120000_launch_grant_founder_tip` (strictement additive — `ADD COLUMN IF NOT EXISTS`). En production, `npm start` exécute `prisma migrate deploy`.
+
+Détail complet : `docs/pm/OFFRE_LANCEMENT_2027.md` et `docs/pm/MODELE_ECONOMIQUE_2027.md`.
 
 ## 📁 Structure du projet
 

@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import prisma from '../config/database';
 import { geolocationService } from './geolocation.service';
+import { getEntitlements } from './access.service';
 
 export class UserService {
   /**
@@ -117,7 +118,7 @@ export class UserService {
   ): Promise<any> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionType: true, lastAddressChangeDate: true },
+      select: { subscriptionType: true, launchGrantUntil: true, lastAddressChangeDate: true },
     });
 
     if (!user) {
@@ -126,7 +127,7 @@ export class UserService {
 
     // Vérifier le quota de changement d'adresse
     // Gratuit : 1/an, Premium : illimité
-    if (user.subscriptionType === 'FREE' && user.lastAddressChangeDate) {
+    if (!getEntitlements(user).isPremium && user.lastAddressChangeDate) {
       const oneYearAgo = new Date();
       oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
@@ -203,15 +204,15 @@ export class UserService {
   ): Promise<any> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionType: true },
+      select: { subscriptionType: true, launchGrantUntil: true, isFounder: true, founderNumber: true },
     });
 
     if (!user) {
       throw new Error('Utilisateur non trouvé');
     }
 
-    // Vérifier que l'utilisateur est premium
-    if (user.subscriptionType === 'FREE') {
+    // Vérifier que l'utilisateur bénéficie des droits premium
+    if (!getEntitlements(user).isPremium) {
       throw new Error('Cette fonctionnalité est réservée aux membres premium');
     }
 

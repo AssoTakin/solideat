@@ -6,6 +6,7 @@ import { emailService } from './email.service';
 import { smsService } from './sms.service';
 import prisma from '../config/database';
 import { phoneVerificationCache } from './cache.service';
+import { initialLaunchGrantUntil, tryAssignFounder } from './launch.service';
 
 export interface AuthResult {
   user: {
@@ -86,6 +87,8 @@ export class AuthService {
         culinaryStyle: data.culinaryStyle,
         cguAcceptedAt: new Date(),
         sanitaryCharterAcceptedAt: new Date(),
+        // Offre de lancement 2027 : 6 mois de premium offert, sans carte bancaire.
+        launchGrantUntil: initialLaunchGrantUntil(),
       },
       select: {
         id: true,
@@ -98,6 +101,9 @@ export class AuthService {
         createdAt: true,
       },
     });
+
+    // Badge Membre Fondateur (cohorte plafonnée), non bloquant.
+    await tryAssignFounder(user.id);
 
     // Envoyer les emails et SMS (en arrière-plan, ne pas bloquer)
     emailService.sendVerificationEmail(data.email, emailToken).catch(() => {

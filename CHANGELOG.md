@@ -1,0 +1,55 @@
+# Journal des modifications — SOLID'EAT
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dates au format AAAA-MM-JJ.
+
+L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
+
+## [Unreleased]
+
+### Ajouté
+- **Offre de lancement 2027 — implémentation (variante C)** : la vente de repas n'est plus conditionnée à un abonnement. `backend/src/services/access.service.ts` centralise les droits (`COMMISSION_CENTS=100`, `FRANCHISE_MEALS=10`, `MAX_TIP_CENTS=300`, `LAUNCH_GRANT_MONTHS=6`, `LAUNCH_GRANT_EXTENSION_MONTHS=6`, `getEntitlements`, `isPremiumUser`, `computeCommissionCents`).
+- `backend/src/services/launch.service.ts` : dotation de lancement à l'inscription (`initialLaunchGrantUntil`), attribution du badge **Membre Fondateur** avec rang (`tryAssignFounder`, cohorte plafonnée par `FOUNDER_COHORT_SIZE`, défaut 100), prolongation de 6 mois (`extendEligibleLaunchGrants`).
+- `backend/src/jobs/launch.jobs.ts` : job quotidien (04:00) de prolongation des dotations, enregistré dans `index.ts`.
+- `backend/prisma/migrations/20261223120000_launch_grant_founder_tip` : migration **strictement additive** — `User.launchGrantUntil`, `User.launchGrantExtended`, `User.isFounder`, `User.founderNumber` (unique), `Reservation.tipAmount`, `Transaction.tipAmount`, `Transaction.franchiseApplied` — avec **backfill idempotent** de `launchGrantUntil` pour les comptes antérieurs à l'offre.
+- `GET /api/users/me` renvoie un objet **`entitlements`** ; `GET /api/subscriptions/current` renvoie `isPremium`, `hasLaunchGrant`, `source`, `launchGrantUntil`, `isFounder`, `founderNumber`, `commissionCents`, `franchiseMealsRemaining` — les abonnés payants conservent leurs droits.
+- **Pourboire facultatif** : `POST /api/reservations/:id/pay` accepte `{ tipCents }` (0 à 300, borné côté serveur) ; `createMealPaymentIntent` reçoit `tipCents` et `commissionCents` ; le pourboire n'est **jamais commissionné** et `application_fee_amount` est calculé sur le total pour ne pas absorber les frais Stripe.
+- `Transaction` enregistre les montants **lus dans les métadonnées du PaymentIntent** (brut, pourboire, commission, net, `franchiseApplied`), avec repli sur les valeurs historiques 5,00 / 1,00 / 4,00 pour les paiements antérieurs.
+- Interface : sélecteur de pourboire (0 / 1 / 2 / 3 €) sur la page de paiement, bandeau « tout est inclus pendant le lancement » et affichage du badge Fondateur sur la page d'accès ; mention « Inclus pendant le lancement » à la place du bouton d'abonnement.
+- `backend/src/services/__tests__/access.service.test.ts` : tests des droits, de la franchise, de la commission et des constantes.
+
+### Modifié
+- `backend/src/services/meal.service.ts` : suppression du verrou de vente `subscriptionType !== 'FREE'` ; prix verrouillé à 5 € avec message sur le net perçu ; `checkWeeklyQuota` renvoie `limit` et `remaining`.
+- `backend/src/services/subscription.service.ts` : `getCurrentSubscription` ne déduit plus l'accès de `subscriptionType` seul.
+- Frontend : `CreateMeal`, `EditMeal`, `Dashboard`, `EditProfile`, `SubscriptionPlans`, `MealFilters`, `BonusDonorList` lisent `entitlements.isPremium` (repli sur `subscriptionType` pour les sessions anciennes) ; `Help.tsx` mis à jour (plus d'abonnement à vendre).
+- Tests adaptés au nouveau calcul des droits (mocks « membre gratuit hors offre de lancement ») et **178/178 verts** côté backend, **11/11** côté frontend.
+- `README.md` : nouvelle section « Modèle économique et accès (offre de lancement 2027) ».
+- **Décision produit** : l'abonnement premium cesse d'être vendu ; la plateforme se rémunère par la commission de 1 €/repas. Prix figé à 5 €, pourboire et franchise ajoutés en compensation.
+
+### Ajouté
+- `docs/pm/MODELE_ECONOMIQUE_2027.md` : diagnostic des trois défauts du modèle, point d'équilibre (7 repas/mois), modèle en trois couches (C2C / Pro / Collectivités), abandon de l'abonnement premium comme produit, véhicule juridique (SAS + ESUS), scénarios et seuils de décision.
+- `docs/pm/OFFRE_LANCEMENT_2027.md` : offre de lancement « Membre Fondateur » (droits, règles, économie, 3 variantes, campagne, implémentation technique, découpage en US, risques).
+- `docs/scrum/POINT_PROJET_2026-12-23.md` : point projet complet avec vérifications de production, échéances domaines/certificats, état du dépôt et plan de relance.
+- `CHANGELOG.md` à la racine du dépôt.
+
+### Modifié
+- `docs/pm/OFFRE_LANCEMENT_2027.md` : **variante C retenue** (premium 6 + 6 mois conditionnels, vente offerte aux 100 premiers cuisiniers, badge Fondateur) ; **prix maintenu à 5 €** (proposition 3–15 € retirée, §5 bis) ; ajout du pourboire optionnel et de la franchise de commission sur les 10 premiers repas ; US-079 et US-080 ajoutées (34 pts).
+- `docs/dev/AVANCEMENT_GLOBAL.md` : en-tête réaligné sur l'état vérifié du 2026-12-23 et renvoi vers le point projet.
+- `references/build-notes.md` : audit d'état de production et limites d'accès relevées le 2026-12-23.
+
+### Constats à corriger (relevés le 2026-12-23)
+- `backend/src/services/email.service.ts:9` : expéditeur par défaut `noreply@solideat.fr`, domaine inexistant (aucun enregistrement DNS, RDAP 404) — risque d'absence totale d'envoi d'e-mails si `EMAIL_FROM` n'est pas défini en production.
+- DNS : SPF de `solid-eat.com` limité à Hostinger (Resend couvert par DKIM seulement), `solid-eat.fr` sans SPF/MX/DMARC, DMARC de `solid-eat.com` en `p=none`.
+- Vente de repas verrouillée derrière `subscriptionType !== 'FREE'` en 22 emplacements, sans distinction droit offert / abonnement payant.
+
+### À traiter (non planifié)
+- Renouvellement du domaine `solid-eat.com` avant le 2027-01-23.
+- Commit des `package-lock.json` (actuellement ignorés, ce qui rend `npm ci` impossible et les déploiements non reproductibles).
+- Vérification en production du statut Stripe Connect (`transfers` actif) et du versement cuisinier.
+
+## [2026-12-23]
+
+### Vérifié
+- Production : `solid-eat.com` 200, `api.solid-eat.com/health` 200 avec base connectée.
+- Dépôt : aucune modification fonctionnelle depuis le commit `b8c4509` du 2026-09-19 (merge `3c300df` du 2026-11-09 sans contenu nouveau).
+- Qualité : build frontend et backend OK, 166/166 tests backend.
+- Activité : 0 repas publié en production.

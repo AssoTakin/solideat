@@ -113,7 +113,10 @@ export class ReservationController {
   async payReservation(req: AuthRequest, res: Response): Promise<void> {
     try {
       const { id } = req.params;
-      const result = await reservationService.initiatePayment(id, req.user!.id);
+      // Pourboire facultatif en centimes (0, 100, 200 ou 300), plafonné côté service.
+      const rawTip = Number(req.body?.tipCents ?? 0);
+      const tipCents = Number.isFinite(rawTip) ? Math.max(0, Math.round(rawTip)) : 0;
+      const result = await reservationService.initiatePayment(id, req.user!.id, tipCents);
       res.status(200).json({
         success: true,
         data: result,

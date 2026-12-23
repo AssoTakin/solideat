@@ -49,6 +49,12 @@ model User {
   paidMealsSoldBeforePayoutReady Int @default(0)
   paidMealsPayoutBlocked Boolean @default(false)
 
+  // Offre de lancement 2027 (variante C) — cf. docs/pm/OFFRE_LANCEMENT_2027.md
+  launchGrantUntil    DateTime? // fin de la gratuité premium ; null = date globale LAUNCH_GRANT_UNTIL
+  launchGrantExtended Boolean   @default(false) // +6 mois accordés (>=1 repas publié sous 60 jours)
+  isFounder           Boolean   @default(false) // Membre Fondateur : badge permanent
+  founderNumber       Int?      @unique // rang dans la cohorte fondatrice
+
   // Confidentialité
   hidePhoneNumber   Boolean   @default(true) // Premium uniquement
   incognitoMode     Boolean   @default(false) // Premium uniquement
@@ -182,6 +188,7 @@ model Reservation {
   payoutTransferId  String?
   payoutReady       Boolean  @default(false) // true si compte Connect prêt au moment du paiement
   payoutPendingReason String? // ex: "kyc_incomplete"
+  tipAmount         Float    @default(0) // pourboire facultatif au cuisinier (0 à 3 €), sans commission
   
   // Relations inverse
   transaction       Transaction?
@@ -202,8 +209,10 @@ model Transaction {
   buyerId           String
   cookId            String
   amount            Float     // 5.00
-  platformFee       Float     // 1.00
+  platformFee       Float     // 1.00 (0.00 pendant la franchise de commission)
   netAmount         Float     // 4.00
+  tipAmount         Float     @default(0) // pourboire versé au cuisinier, hors commission
+  franchiseApplied  Boolean   @default(false) // true si les 10 premiers repas (commission offerte)
   currency          String    @default("eur")
   stripePaymentIntentId String? @unique
   status            String    @default("PENDING") // PENDING, PAID, PAYOUT_DONE, FAILED, REFUNDED

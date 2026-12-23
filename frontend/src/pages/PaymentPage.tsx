@@ -160,7 +160,9 @@ function PaymentForm({ reservation, clientSecret, onSuccess }: { reservation: an
         }}
       >
         <LockIcon size={18} color={colors.backgroundWhite} />
-        {loading ? 'Traitement...' : `Payer ${reservation.meal.price.toFixed(2).replace('.', ',')} €`}
+        {loading
+          ? 'Traitement...'
+          : `Payer ${(reservation.meal.price + (reservation.tipAmount || 0)).toFixed(2).replace('.', ',')} €`}
       </button>
 
       <p
@@ -187,6 +189,8 @@ export default function PaymentPage() {
   const [paid, setPaid] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [stripe, setStripe] = useState<Stripe | null>(null);
+  // Pourboire facultatif au cuisinier (0 à 3 €), jamais commissionné.
+  const [tipCents, setTipCents] = useState(0);
 
   useEffect(() => {
     const initStripe = async () => {
@@ -228,7 +232,7 @@ export default function PaymentPage() {
           setError(response.error || 'Erreur lors du chargement');
         }
 
-        const payResponse = await reservationService.initiatePayment(reservationId);
+        const payResponse = await reservationService.initiatePayment(reservationId, tipCents);
         if (payResponse.success && payResponse.data) {
           setClientSecret(payResponse.data.clientSecret);
         } else {
@@ -242,7 +246,7 @@ export default function PaymentPage() {
     };
 
     loadReservation();
-  }, [reservationId]);
+  }, [reservationId, tipCents]);
 
   if (loading) {
     return (
@@ -389,6 +393,52 @@ export default function PaymentPage() {
                 </p>
               </div>
 
+              <div
+                style={{
+                  marginTop: '16px',
+                  padding: '12px',
+                  backgroundColor: colors.backgroundLight,
+                  borderRadius: '8px',
+                }}
+              >
+                <p style={{ fontSize: '14px', fontWeight: 'bold', color: colors.textPrimary, margin: '0 0 8px 0' }}>
+                  Ajouter un pourboire à votre cuisinier (facultatif)
+                </p>
+                <p style={{ fontSize: '12px', color: colors.textSecondary, margin: '0 0 8px 0' }}>
+                  100 % reversé au cuisinier, aucune commission Solideat.
+                </p>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {[0, 1, 2, 3].map((euros) => {
+                    const value = euros * 100;
+                    const selected = tipCents === value;
+                    return (
+                      <button
+                        key={euros}
+                        type="button"
+                        onClick={() => setTipCents(value)}
+                        style={{
+                          padding: '8px 14px',
+                          borderRadius: '999px',
+                          border: `2px solid ${selected ? colors.primary : '#e0e0e0'}`,
+                          backgroundColor: selected ? `${colors.primary}15` : colors.backgroundWhite,
+                          color: selected ? colors.primary : colors.textPrimary,
+                          fontWeight: selected ? 'bold' : 'normal',
+                          fontSize: '14px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {euros === 0 ? 'Sans pourboire' : `+ ${euros} €`}
+                      </button>
+                    );
+                  })}
+                </div>
+                {tipCents > 0 && (
+                  <p style={{ fontSize: '13px', color: colors.textPrimary, margin: '8px 0 0 0' }}>
+                    Total à payer : {(reservation.meal.price + tipCents / 100).toFixed(2).replace('.', ',')} €
+                  </p>
+                )}
+              </div>
+
               {stripeLoading ? (
                 <div style={{ textAlign: 'center', padding: '16px', color: colors.textSecondary }}>
                   Chargement de Stripe...
@@ -398,7 +448,7 @@ export default function PaymentPage() {
                   Impossible de charger Stripe.
                 </div>
               ) : clientSecret ? (
-                <Elements stripe={stripePromise}>
+                <Elements key={clientSecret} stripe={stripePromise}>
                   <PaymentForm
                     reservation={reservation}
                     clientSecret={clientSecret}

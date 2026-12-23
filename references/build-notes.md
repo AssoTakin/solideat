@@ -181,4 +181,22 @@ npx prisma studio
 
 ---
 
+## 2026-12-23 — Audit d'état avant clôture d'année
+
+Relevés directs (aucune supposition) :
+
+- `solid-eat.com` 200, `api.solid-eat.com/health` 200 `database: connected`.
+- `GET /api/meals` → `total: 0` : **aucune offre en production**.
+- Stripe live servi (`pk_live_51L5u5cEKzPeYzUo…`) ; `/api/users/me/connect-status` répond 401 (route protégée présente).
+- `main` = `3c300df` (2026-11-09), merge sans contenu nouveau ; dernier commit fonctionnel `b8c4509` (2026-09-19).
+- Build frontend (9,27 s) et backend (`tsc`) OK ; `jest --forceExit` → 25 suites / 166 tests.
+- **Aucun `package-lock.json`** : lockfiles dans `.gitignore`, donc `npm ci` impossible et déploiements non reproductibles.
+- Domaines (RDAP) : `solid-eat.com` expire **2027-01-23**, `solid-eat.fr` 2028-01-23. Certificats TLS jusqu'en février 2027.
+
+Blocages identifiés : offre vide, KYC Stripe Connect du compte `acct_1UFfg6EGDGcAZc9q` non revérifié depuis le 2026-09-15, renouvellement de domaine imminent, absence totale d'actifs de levée (deck, modèle financier, KPI, cap table) et portage associatif incompatible avec une levée en equity.
+
+Limite d'accès : les valeurs des variables Railway sont masquées pour les applications connectées et aucune `DATABASE_URL` / `STRIPE_SECRET_KEY` n'est présente dans l'environnement du bot — les KPI base (users, repas historiques, GMV) restent à relever avec un accès direct.
+
+---
+
 *Document maintenu par SolidProjectBot. Mettre à jour après chaque changement non trivial.*

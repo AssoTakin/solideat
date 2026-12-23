@@ -219,7 +219,8 @@ export default function EditProfile() {
     );
   }
 
-  const isPremium = user?.subscriptionType && user.subscriptionType !== 'FREE';
+  const isPremium =
+    user?.entitlements?.isPremium ?? (!!user?.subscriptionType && user.subscriptionType !== 'FREE');
 
   return (
     <div

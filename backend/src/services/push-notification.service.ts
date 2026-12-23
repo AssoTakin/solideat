@@ -1,5 +1,6 @@
 import * as webpush from 'web-push';
 import prisma from '../config/database';
+import { getEntitlements } from './access.service';
 
 // Configuration Web Push (à configurer avec les clés VAPID)
 const vapidPublicKey = process.env.VAPID_PUBLIC_KEY || '';
@@ -139,11 +140,11 @@ export class PushNotificationService {
   async sendSaveThemNotification(userId: string, meal: any): Promise<void> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionType: true },
+      select: { subscriptionType: true, launchGrantUntil: true },
     });
 
-    // Seuls les membres premium reçoivent les notifications "Sauvez-les"
-    if (!user || user.subscriptionType === 'FREE') {
+    // Seuls les membres disposant des droits premium reçoivent les notifications "Sauvez-les"
+    if (!user || !getEntitlements(user).isPremium) {
       return;
     }
 

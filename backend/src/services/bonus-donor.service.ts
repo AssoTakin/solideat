@@ -1,6 +1,7 @@
 import prisma from '../config/database';
 import { notificationService } from './notification.service';
 import { emailService } from './email.service';
+import { getEntitlements } from './access.service';
 
 export class BonusDonorService {
   /**
@@ -169,10 +170,10 @@ export class BonusDonorService {
     // Vérifier que l'utilisateur est premium
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionType: true, username: true },
+      select: { subscriptionType: true, launchGrantUntil: true, username: true },
     });
 
-    if (!user || user.subscriptionType === 'FREE') {
+    if (!user || !getEntitlements(user).isPremium) {
       throw new Error('Cette fonctionnalité est réservée aux membres premium');
     }
 
