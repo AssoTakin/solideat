@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import webpush from 'web-push';
 import { PrismaClient } from '@prisma/client';
+import redis from './config/redis';
 import {
   setupMealExpirationJob,
   setupAntiGaspiJob,
@@ -22,8 +23,15 @@ import { setupSecurityAuditJob } from './jobs/security.jobs';
 // Charger les variables d'environnement
 dotenv.config();
 
-// Générer les clés VAPID locales si elles n'existent pas
-if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+// Clés VAPID.
+//
+// En production elles DOIVENT venir de l'environnement (Railway). Les générer au
+// démarrage produirait une nouvelle paire à chaque redéploiement : tous les
+// abonnements push déjà enregistrés deviendraient silencieusement morts.
+// En développement, la paire est générée une fois puis écrite dans .env.
+const isProduction = process.env.NODE_ENV === 'production';
+
+if (!isProduction && (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY)) {
   console.log('🔑 Génération des clés VAPID locales pour le développement...');
   const keys = webpush.generateVAPIDKeys();
   process.env.VAPID_PUBLIC_KEY = keys.publicKey;
@@ -46,6 +54,11 @@ if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
   } catch (error: any) {
     console.warn("⚠️ Échec de l'écriture des clés VAPID dans .env :", error.message);
   }
+} else if (isProduction && (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY)) {
+  console.error(
+    '❌ VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY absentes en production : ' +
+      'les notifications push sont désactivées (aucune paire ne sera générée automatiquement).'
+  );
 }
 
 const app = express();
@@ -110,18 +123,30 @@ app.get('/', (_req, res) => {
 
 // Health check
 app.get('/health', async (_req, res) => {
+  // Sonde Redis bornée (400 ms) : le cache est optionnel (fallback mémoire),
+  // il ne doit jamais faire échouer le healthcheck de la plateforme.
+  const redisStatus = await Promise.race([
+    redis
+      .ping()
+      .then(() => 'connected')
+      .catch(() => 'unavailable'),
+    new Promise<string>((resolve) => setTimeout(() => resolve('timeout'), 400)),
+  ]);
+
   try {
     await prisma.$queryRaw`SELECT 1`;
     res.status(200).json({
       status: 'ok',
       timestamp: new Date().toISOString(),
       database: 'connected',
+      redis: redisStatus,
     });
   } catch (error) {
     res.status(500).json({
       status: 'error',
       timestamp: new Date().toISOString(),
       database: 'disconnected',
+      redis: redisStatus,
     });
   }
 });
