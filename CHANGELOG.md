@@ -7,6 +7,7 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 ## [Unreleased]
 
 ### Ajouté
+- `docs/pm/MODELE_ECONOMIQUE_2027.md` : diagnostic des trois défauts du modèle, point d'équilibre (7 repas/mois), modèle en trois couches (C2C / Pro / Collectivités), abandon de l'abonnement premium comme produit, véhicule juridique (SAS + ESUS), scénarios et seuils de décision.
 - `docs/pm/OFFRE_LANCEMENT_2027.md` : offre de lancement « Membre Fondateur » (droits, règles, économie, 3 variantes, campagne, implémentation technique, découpage en US, risques).
 - `docs/scrum/POINT_PROJET_2026-12-23.md` : point projet complet avec vérifications de production, échéances domaines/certificats, état du dépôt et plan de relance.
 - `CHANGELOG.md` à la racine du dépôt.
