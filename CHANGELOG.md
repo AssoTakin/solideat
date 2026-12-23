@@ -17,6 +17,14 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 - Tests : `services/__tests__/push-notification.vapid.test.ts` (clé publique relue dynamiquement, clés absentes ou invalides → aucun envoi, aucune exception). Suite backend **211/211**, `tsc --noEmit` sans erreur.
 - `README.md` : section « Cache Redis et notifications push (VAPID) » (variables, conséquence d'une `REDIS_URL` absente, règle « ne jamais régénérer la paire VAPID »), et correction de la ligne « Cache » (Railway Redis, plus Upstash).
 
+### Documentation
+Relue contre la production et corrigée (elle affirmait le contraire de la réalité sur deux points) :
+- `docs/dev/VARIABLES_RAILWAY.md` : `REDIS_URL` y était marquée « ✅ Upstash » alors qu'elle n'existait pas — cause directe du diagnostic raté. Section remplacée par le service Railway et sa référence `${{Redis.REDIS_URL}}`, lignes `UPSTASH_*` marquées comme non utilisées, nouvelle section VAPID (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, règle de non-régénération).
+- `docs/dev/ETAT_ACTUEL_PROJET.md` : date, commit prod (`1abcd60`), tests (33 suites / 211), état Redis/push, section « Notifications push » passée de « à valider en prod » à corrigé, prochaines actions réordonnées sur le seul maillon non testé (réception réelle d'une notification).
+- `docs/dev/STATUT_DEPLOIEMENT.md` : déploiement de référence et ligne `REDIS_URL` mises à jour.
+- `docs/archi/ARCHITECTURE_TECHNIQUE.md` : mentions « Upstash » remplacées par le service Redis Railway dans les sections d'hébergement et de coûts.
+- Entrée plus ancienne du présent journal : le diagnostic « cache Upstash injoignable » y est conservé tel qu'il avait été écrit, avec renvoi vers la cause réelle.
+
 ## [2026-12-23] — solid-eat.fr : connexion réparée (liste blanche CORS)
 
 ### Corrigé
@@ -49,7 +57,7 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 - Vérifications post-déploiement : `https://solid-eat.com` **200**, bundle `index-D5qFwFmJ.js` contenant « Inclus pendant le lancement », « Sans pourboire », « Membre Fondateur » ; `https://api.solid-eat.com/health` **200** `database: connected` ; `GET /api/meals` **200** `total: 0` ; `POST /api/auth/login` (compte inexistant) **401** et non 500 → colonnes présentes.
 
 ### Constaté (préexistant, non bloquant)
-- Le journal Railway répète `[Redis] connection error:` — le cache Upstash est injoignable depuis le conteneur ; l'application fonctionne sans (cache dégradé). À traiter séparément.
+- Le journal Railway répète `[Redis] connection error:` — le cache Upstash est injoignable depuis le conteneur ; l'application fonctionne sans (cache dégradé). À traiter séparément. *(Diagnostic corrigé le 2026-12-23 : il n'y avait aucun Upstash en jeu — `REDIS_URL` n'était simplement pas configurée. Voir l'entrée « Cache Redis sain et notifications push réellement actives ».)*
 - `⚠️ Clés VAPID non configurées` — notifications push réelles inactives en production.
 - Origine de préversion Vercel refusée par CORS sur `/api` : les URL `*.vercel.app` de préversion ne sont pas dans la liste blanche (attendu, ne concerne pas le domaine public).
 

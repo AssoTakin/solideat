@@ -1,6 +1,6 @@
 # 🔑 VARIABLES D'ENVIRONNEMENT RAILWAY - SOLID'EAT
 
-**Date** : 4 août 2026  
+**Date** : 4 août 2026 — **revu et corrigé le 2026-12-23**  
 **Plateforme** : Railway (Backend Solideat)  
 **Statut** : ✅ Configuration complète et synchronisée
 
@@ -55,9 +55,19 @@ Toutes les variables sont injectées dans l'environnement **production** du serv
 ### Cache / Queue
 | Variable | Statut | Notes |
 |---|---|---|
-| `REDIS_URL` | ✅ | Upstash Redis |
-| `UPSTASH_REDIS_REST_URL` | ✅ | Alternative REST Redis |
-| `UPSTASH_REDIS_REST_TOKEN` | ✅ | Token REST Redis |
+| `REDIS_URL` | ✅ (2026-12-23) | **Service Railway `Redis` du projet**, valeur = référence `${{Redis.REDIS_URL}}` (URL interne, aucun secret recopié). |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ❌ | **Non utilisées** : le code lit uniquement `REDIS_URL` (`src/config/redis.ts`). Ces lignes d'un état antérieur étaient fausses et ont longtemps masqué une `REDIS_URL` absente. |
+
+> **Historique** : jusqu'au 2026-12-23, `REDIS_URL` était documentée ici comme « ✅ Upstash » alors qu'elle **n'existait pas** en production. Le client retombait sur `redis://localhost:6379`, émettait `[Redis] connection error:` en boucle et le cache basculait sur une mémoire par instance (codes de vérification perdus au redéploiement, compteur anti-brute-force remis à zéro). Vérification qui ne trompe pas : `GET /health` doit renvoyer `redis: connected`.
+
+### Notifications push (Web Push / VAPID)
+| Variable | Statut | Notes |
+|---|---|---|
+| `VAPID_PUBLIC_KEY` | ✅ (2026-12-23) | Servie au navigateur par `GET /api/push/key`. |
+| `VAPID_PRIVATE_KEY` | ✅ (2026-12-23) | Secret. **Ne jamais régénérer** : une nouvelle paire rend muets tous les abonnements existants. |
+| `VAPID_SUBJECT` | ✅ (2026-12-23) | `https://solid-eat.com`. |
+
+> Sans ces clés, le back générait une paire **au démarrage de chaque conteneur** (désormais interdit en production : `src/index.ts` logue une erreur explicite). Un abonnement accepté mais aucune notification reçue = paire changée ou service worker absent.
 
 ### Optionnelles
 | Variable | Statut | Notes |

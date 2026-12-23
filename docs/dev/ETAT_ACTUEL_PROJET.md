@@ -1,8 +1,8 @@
 # ÉTAT ACTUEL DU PROJET SOLID'EAT
 
-**Dernière mise à jour** : 2026-08-29  
+**Dernière mise à jour** : 2026-12-23  
 **Agent** : SolidProjectBot  
-**Statut** : Backend + Frontend compilent. API et site en ligne.
+**Statut** : Backend + Frontend compilent. API et site en ligne. Cache Redis et notifications push vérifiés en production le 2026-12-23.
 
 ---
 
@@ -12,8 +12,12 @@
 | :-- | :-- | :-- |
 | Frontend | https://solid-eat.com | HTTP 200 ✅ |
 | Backend | https://api.solid-eat.com/health | HTTP 200 ✅ |
-| Branche locale | `dev/local-work` | à jour avec `origin/main` |
-| Dernier commit | `ed39e4a` | `fix(ui): restaure icône SVG oeil unique sans mouvement [US-auth]` |
+| Cache (Redis) | `https://api.solid-eat.com/health` | `redis: connected` ✅ (2026-12-23) |
+| Push (VAPID) | `https://api.solid-eat.com/api/push/key` | clé **fixe** servie ✅ (2026-12-23) |
+| Branche locale | `dev/local-work` | alignée sur `origin/main` (`1abcd60`) |
+| Dernier commit prod | `1abcd60` | `merge: Redis fiable + notifications push actives en production [US-085]` |
+
+Le détail du dernier incident est dans `CHANGELOG.md` (entrée 2026-12-23) et `docs/dev/VARIABLES_RAILWAY.md`.
 
 ---
 
@@ -22,7 +26,7 @@
 ### Backend (`/tmp/solideat/backend`)
 
 - **Compilation** : `npm run build` ✅ sans erreur
-- **Tests unitaires** : 16 suites, **124 tests passent / 124** ✅
+- **Tests unitaires** : 33 suites, **211 tests passent / 211** ✅ (2026-12-23)
 - **Services** : 22 services (auth, meal, reservation, review, message, user, subscription, notification, push-notification, badge, bonus-donor, environmental, dashboard, sanction, quota, antigaspi, geolocation, address, email, sms, upload, cache, stripe)
 - **Controllers** : auth, user, meal, reservation, message, review, antigaspi, badge, bonus-donor, subscription, stripe, notification
 - **Routes** : `/api/auth`, `/api/users`, `/api/meals`, `/api/reservations`, `/api/messages`, `/api/reviews`, `/api/notifications`, `/api/subscriptions`, `/api/bonus-donors`, `/api/badges`, `/api/push`, `/webhooks`
@@ -71,13 +75,12 @@ Tables créées : `User`, `Meal`, `Reservation`, `Review`, `Message`, `Badge`, `
 - Webhook handler basique présent.
 - **À vérifier** : flux de paiement premium, renouvellement automatique réel, clés de prod.
 
-### 2. Notifications push (fonctionnel en dev, à valider en prod)
+### 2. Notifications push — ✅ corrigé en production le 2026-12-23
 
-- `web-push` installé.
-- Clés VAPID générées automatiquement en local si absentes.
-- Table `PushSubscription` existe.
-- Frontend tente d'enregistrer `/sw.js`.
-- **À vérifier** : présence du fichier `public/sw.js`, envoi réel push en production.
+- Clés VAPID **fixes** en variables Railway ; la génération automatique est réservée au développement.
+- Le service lit `process.env` à chaque appel et dégrade proprement si la paire est invalide (pas de crash au démarrage).
+- `GET /api/push/key` sert la clé publique courante (vérifiée stable après redéploiement) ; `frontend/public/sw.js` servi en `200 application/javascript`.
+- Reste à faire côté humain : réactiver les notifications dans le navigateur/le téléphone (les abonnements signés avec les anciennes paires sont morts) et confirmer la réception réelle.
 
 ### 3. Service Worker
 
@@ -91,17 +94,18 @@ Tables créées : `User`, `Meal`, `Reservation`, `Review`, `Message`, `Badge`, `
 
 ### 5. Build / déploiement
 
-- Backend et frontend compilent.
-- Aucune migration Prisma non appliquée n'est détectée ici (à vérifier sur Railway).
+- Backend et frontend compilent ; `npx tsc --noEmit` propre.
+- Migrations Prisma appliquées en production (dernière : `20261223120000_launch_grant_founder_tip`).
+- Déploiement : `start` exécute `npx prisma migrate deploy`, jamais `migrate dev`.
 
 ---
 
 ## 🎯 PROCHAINES ACTIONS RECOMMANDÉES
 
-1. **Vérifier la présence de `frontend/public/sw.js`.**
-2. **Tester un paiement Stripe en mode test** via le dashboard.
-3. **Lancer un test E2E** d'inscription → création repas → réservation.
-4. **Vérifier les migrations Prisma** sur Railway (`npx prisma migrate status`).
+1. **Recevoir une vraie notification push** après réabonnement (seul maillon non testé de bout en bout).
+2. **Revoir les abonnements `PushSubscription` morts** (créés avec les anciennes paires VAPID) et les purger à la prochaine campagne.
+3. **Lancer un test E2E** inscription → création repas → réservation → paiement Stripe test.
+4. **Compléter le KYC Stripe Connect** (`acct_1UFfg6EGDGcAZc9q`) avant les premiers reversements.
 
 ---
 

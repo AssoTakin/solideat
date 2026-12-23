@@ -15,7 +15,7 @@ SOLID'EAT connecte les cuisiniers amateurs qui ont préparé trop de repas avec 
 - **Backend** : Node.js 20 avec Express.js et TypeScript
 - **ORM** : Prisma
 - **Base de données** : Supabase PostgreSQL (ou PostgreSQL 15+ avec Prisma ORM)
-- **Cache/Queue** : Redis 7+ (Upstash recommandé)
+- **Cache/Queue** : Redis 7+ (en production : service **Railway Redis**, joint par URL interne)
 - **Stockage** : Cloudinary (images)
 - **Paiements** : Stripe (repas 5 € + commission 1 € + pourboire, Stripe Connect Express pour les cuisiniers)
 
@@ -77,7 +77,7 @@ solideat/
 
 - Node.js 18+ installé
 - PostgreSQL 15+ installé et configuré (ou Supabase)
-- Redis 7+ installé et configuré (ou Upstash)
+- Redis 7+ installé et configuré (ou service cloud ; en production : service Redis Railway)
 - Comptes API externes :
   - Google Maps API (géocodage)
   - SendGrid (emails)
