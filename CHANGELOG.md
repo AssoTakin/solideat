@@ -14,6 +14,10 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 ### Ajouté
 - Tests : `config/__tests__/cors.test.ts` (cas « FRONTEND_URL ne déclare que le .com »). Suite backend **207/207**, `tsc --noEmit` sans erreur.
 
+### Déploiement
+- Merge `--no-ff` `dev/local-work` → `main` = **`3804b5f`**, poussé sur `origin/main`. Railway : services `57da90ea…` et `bcf202f3…` en **SUCCESS** sur `3804b5f` (21:55 UTC). Front Vercel inchangé (`assets/index-D5qFwFmJ.js`).
+- Vérifications post-déploiement : `/health` **200** `database: connected` ; `POST /api/auth/login` avec `"  SamDokpo@Gmail.com  "` → **401** « Email ou mot de passe incorrect » (l'ancien code renvoyait **400** sur cet email : preuve que la normalisation est active en ligne) ; `forgot-password` email mixte → **200** ; préflight `.fr` → **204** + `ACAO=https://solid-eat.fr` ; navigateur sur `solid-eat.fr/login` → le message de l'API s'affiche.
+
 ## [2026-12-23] — Connexion fiabilisée (email) et liens d'emails réparés
 
 ### Corrigé
