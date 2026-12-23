@@ -151,7 +151,7 @@ Toute la documentation du projet se trouve dans le dossier `/docs` :
 ```bash
 # Backend unitaires
 cd backend
-npm test              # 124 tests unitaires
+npm test              # 211 tests unitaires (33 suites)
 
 # Backend E2E premium (clés Stripe test requises)
 cd backend

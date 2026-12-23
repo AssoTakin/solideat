@@ -2,8 +2,8 @@
 
 **Date** : 2026-12-23
 **Auteur** : SolidProjectBot
-**Statut** : proposition à valider — remplace les hypothèses de `docs/dev/AVANCEMENT_GLOBAL.md` (août 2026)
-**Décision attendue** : abandonner ou non l'abonnement premium comme produit (§5), et engager la ligne Pro (§4.2)
+**Statut** : **tranché le 2026-12-23** — l'abonnement premium est abandonné comme produit et remplacé par la vente à l'unité (commission 1 €/repas, franchise de 10 repas, pourboire 0–3 €). Voir `OFFRE_LANCEMENT_2027.md` (variante C) pour la version déployée.
+**Encore ouvert** : le passage en société commerciale / agrément ESUS (§4.2), qui dépend d'une décision de Sam hors périmètre technique.
 
 ---
 
