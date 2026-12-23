@@ -111,10 +111,9 @@ Premium 12 mois **+ vente autorisée** (5 €, commission 1 €) pour les 500 pr
 - ⚠️ discours un peu plus complexe à tenir (plusieurs conditions)
 - Effort : ~5,5 jours (le pourboire ajoute 0,5 j)
 
-> **Arbitrage ouvert, à trancher avec `docs/pm/MODELE_ECONOMIQUE_2027.md` §5.** Deux lectures du point 2 sont possibles :
-> **(a)** la vente est offerte aux **100 premiers cuisiniers seulement**, l'abonnement vendeur revient ensuite — c'est la lettre de la variante C validée le 2026-12-23 ;
-> **(b)** la vente est offerte à **tous** en 2027, et l'abonnement vendeur n'est jamais réintroduit (remplacé en 2028 par *Cuisinier+* : quota + assurance + visibilité).
-> **Recommandation : (b).** La (a) recrée un paywall sur la seule fonction qui produit de l'offre, et il faudra l'expliquer aux 101ᵉ cuisinier. La (b) est plus simple à dire, coûte la même chose (la commission reste prélevée) et rend le récit cohérent avec l'abandon du premium cosmétique.
+> **Arbitrage tranché le 2026-12-23 : lecture (b), implémentée.** La vente est offerte à **tous** en 2027 ; l'abonnement vendeur n'est **jamais** réintroduit et sera remplacé en 2028 par *Cuisinier+* (quota + assurance + visibilité), un produit de confort et non un péage d'accès.
+> Motif : la lecture (a) recrée un paywall sur la seule fonction qui produit de l'offre et il faudrait l'expliquer au 101ᵉ cuisinier. La (b) se dit en une phrase, coûte la même chose (la commission reste prélevée au-delà de la franchise) et reste cohérente avec l'abandon du premium cosmétique.
+> **État : codé et testé** (voir §7 ter), migration additive prête, non déployé.
 
 **Recommandation : C.** Si tu veux la version la plus simple à expliquer pour une première campagne, prends B : elle est plus courte à dire et elle a le même effet sur l'offre. A est la seule que je déconseille : elle produit des inscrits, pas un marché.
 
@@ -333,6 +332,31 @@ Garde-fous `claim` : e-mail vérifié, CGU + charte acceptées, compte < 30 jour
 
 ---
 
+## 7 ter. État d'implémentation au 2026-12-23
+
+**Codé, testé, non déployé.** Branche `dev/local-work`, `main` non touchée.
+
+| Brique | Fichier | État |
+|---|---|---|
+| Source de vérité des droits | `backend/src/services/access.service.ts` | ✅ `getEntitlements`, `isPremiumUser`, `computeCommissionCents`, constantes |
+| Dotation + badge Fondateur + prolongation | `backend/src/services/launch.service.ts` | ✅ cohorte via `FOUNDER_COHORT_SIZE` (défaut 100), activation 60 j, idempotent |
+| Job de prolongation | `backend/src/jobs/launch.jobs.ts` | ✅ cron `0 4 * * *`, enregistré dans `index.ts` |
+| Schéma | `backend/prisma/schema.prisma` | ✅ `launchGrantUntil`, `launchGrantExtended`, `isFounder`, `founderNumber @unique`, `Reservation.tipAmount`, `Transaction.tipAmount/franchiseApplied` |
+| Migration | `20261223120000_launch_grant_founder_tip` | ✅ additive (`ADD COLUMN IF NOT EXISTS`), **non appliquée** |
+| Verrou de vente | `backend/src/services/meal.service.ts` | ✅ supprimé |
+| Commission + pourboire | `stripe.service.ts`, `reservation.service.ts`, `stripe.controller.ts` | ✅ `tipCents` borné à 300, pourboire non commissionné, `Transaction` écrite depuis les métadonnées du PaymentIntent |
+| Exposition API | `user.controller.ts`, `subscription.service.ts` | ✅ `entitlements` sur `GET /users/me`, `isPremium`/`hasLaunchGrant` sur `GET /subscriptions/current` |
+| Frontend | `CreateMeal`, `EditMeal`, `Dashboard`, `EditProfile`, `SubscriptionPlans`, `MealFilters`, `BonusDonorList`, `PaymentPage`, `Help` | ✅ lit `entitlements.isPremium`, sélecteur de pourboire, bandeau de lancement |
+| Tests | backend | ✅ `tsc` 0 erreur, **178/178** Jest |
+| Tests | frontend | ✅ build 3,9 s, **11/11** Vitest |
+
+**Reste à faire avant d'ouvrir la campagne**
+
+1. `prisma migrate deploy` en production (exécuté par `npm start` sur Railway). La migration contient le **backfill** des comptes existants (`UPDATE "User" SET "launchGrantUntil" = NOW() + INTERVAL '6 months' WHERE "launchGrantUntil" IS NULL`), idempotent.
+2. Vérifier `FOUNDER_COHORT_SIZE` dans les variables Railway (défaut 100 si absent).
+3. Recette manuelle du parcours paiement avec pourboire (clés Stripe test).
+4. Statut Stripe Connect des cuisiniers : tant que `transfers` est inactif, l'argent reste bloqué côté plateforme après 3 ventes.
+
 ## 8. Découpage en user stories
 
 | US | Intitulé | Pts |
@@ -390,10 +414,10 @@ Relevés le 2026-12-23, ils conditionnent la réussite de la campagne :
 
 ## 11. Décisions à prendre
 
-1. Variante **A**, **B** ou **C** (recommandation : C).
-2. Durée : 12 mois ou 6 + 6 conditionnels.
-3. Vente : réservée à l'abonnement (demande initiale) ou offerte à une cohorte de cuisiniers.
-4. Taille de cohorte : 100, 500 ou illimitée.
+1. ~~Variante A, B ou C~~ → **C tranchée** et implémentée.
+2. ~~Durée~~ → **6 mois + 6 mois conditionnels** (1 repas publié sous 60 jours), job quotidien.
+3. ~~Vente réservée à l'abonnement~~ → **gratuite pour tous** (lecture b), jamais réintroduite.
+4. ~~Taille de cohorte~~ → **100**, réglable par `FOUNDER_COHORT_SIZE`.
 5. Prix des repas : **tranché — 5 € maintenu**, révision seulement après 100 repas publiés.
 6. Date d'ouverture : 15/01/2027 (réaliste) ou report au 01/02/2027 après correction des points du §10.
 
