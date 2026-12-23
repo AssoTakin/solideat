@@ -72,9 +72,10 @@ describe('Dashboard API Integration Tests (US-043)', () => {
   });
 
   describe('GET /api/users/me/dashboard', () => {
-    it('devrait retourner les statistiques du dashboard pour un utilisateur gratuit', async () => {
+    it('devrait retourner les statistiques du dashboard pour un utilisateur gratuit hors offre de lancement', async () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         ...mockUser,
+        launchGrantUntil: new Date('2000-01-01'),
         badges: [],
         bonusDonors: [],
       });
@@ -125,7 +126,7 @@ describe('Dashboard API Integration Tests (US-043)', () => {
       expect(response.body.data.history).toBeDefined();
       expect(response.body.data.personal).toBeDefined();
       expect(response.body.data.quotas).toBeDefined();
-      expect(response.body.data.premium).toBeUndefined(); // Pas premium
+      expect(response.body.data.premium).toBeUndefined(); // Hors offre de lancement : pas d'accès premium
     });
 
     it('devrait retourner les statistiques premium si l\'utilisateur est premium', async () => {
