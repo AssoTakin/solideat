@@ -7,11 +7,18 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 ## [Unreleased]
 
 ### Ajouté
+- `docs/pm/OFFRE_LANCEMENT_2027.md` : offre de lancement « Membre Fondateur » (droits, règles, économie, 3 variantes, campagne, implémentation technique, découpage en US, risques).
 - `docs/scrum/POINT_PROJET_2026-12-23.md` : point projet complet avec vérifications de production, échéances domaines/certificats, état du dépôt et plan de relance.
 - `CHANGELOG.md` à la racine du dépôt.
 
 ### Modifié
 - `docs/dev/AVANCEMENT_GLOBAL.md` : en-tête réaligné sur l'état vérifié du 2026-12-23 et renvoi vers le point projet.
+- `references/build-notes.md` : audit d'état de production et limites d'accès relevées le 2026-12-23.
+
+### Constats à corriger (relevés le 2026-12-23)
+- `backend/src/services/email.service.ts:9` : expéditeur par défaut `noreply@solideat.fr`, domaine inexistant (aucun enregistrement DNS, RDAP 404) — risque d'absence totale d'envoi d'e-mails si `EMAIL_FROM` n'est pas défini en production.
+- DNS : SPF de `solid-eat.com` limité à Hostinger (Resend couvert par DKIM seulement), `solid-eat.fr` sans SPF/MX/DMARC, DMARC de `solid-eat.com` en `p=none`.
+- Vente de repas verrouillée derrière `subscriptionType !== 'FREE'` en 22 emplacements, sans distinction droit offert / abonnement payant.
 
 ### À traiter (non planifié)
 - Renouvellement du domaine `solid-eat.com` avant le 2027-01-23.
