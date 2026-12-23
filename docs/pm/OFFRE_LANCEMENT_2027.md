@@ -248,7 +248,7 @@ model User {
 ```
 Migration : `20270105000000_add_launch_grant` — 4 colonnes nullables, `prisma migrate deploy` en prod, zéro downtime, rollback par `DROP COLUMN`.
 
-### 7.3 Module de décision (nouveau : `backend/src/utils/access.ts`)
+### 7.3 Module de décision (livré dans `backend/src/services/access.service.ts`)
 ```ts
 export type PremiumLevel = 'NONE' | 'LAUNCH' | 'PAID';
 
