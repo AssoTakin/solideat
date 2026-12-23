@@ -4,6 +4,26 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-23] — solid-eat.fr : connexion réparée (liste blanche CORS)
+
+### Corrigé
+- **« Erreur lors de la connexion » sur `solid-eat.fr`** : le `.fr` sert exactement le même bundle que le `.com` (même `assets/index-D5qFwFmJ.js`) et appelle la même API, mais son origine n'était pas dans la liste blanche CORS. Le navigateur bloquait la réponse (préflight `200` **sans** `access-control-allow-origin`), axios remontait une erreur réseau et le front affichait « Erreur de la connexion » au lieu du message de l'API. Ce n'était donc **pas** un problème de compte : les comptes sont communs aux deux domaines (une seule base, une seule API).
+- **Correction immédiate (sans déploiement)** : `CORS_EXTRA_ORIGINS=https://solid-eat.fr,https://www.solid-eat.fr` posée sur le service Railway `solideat` (redéploiement `347b8c97` SUCCESS). Vérifié en direct : préflight `.fr` **204** avec `ACAO=https://solid-eat.fr`, `.fr` `www` idem, `evil.com` **200 sans ACAO**, et dans un vrai navigateur le formulaire `.fr` affiche désormais « Email ou mot de passe incorrect » (vraie réponse de l'API) au lieu de l'erreur réseau.
+- **Correction durable (code)** : `backend/src/config/cors.ts` autorise **toujours** les quatre origines du projet (`solid-eat.com`, `www.solid-eat.com`, `solid-eat.fr`, `www.solid-eat.fr`) via `PUBLIC_ORIGINS`, indépendamment de `FRONTEND_URL`. Une variable d'environnement incomplète ne peut plus rendre un domaine du projet inutilisable. Test de régression ajouté (`FRONTEND_URL` limité au `.com` → le `.fr` reste accepté).
+
+### Ajouté
+- Tests : `config/__tests__/cors.test.ts` (cas « FRONTEND_URL ne déclare que le .com »). Suite backend **207/207**, `tsc --noEmit` sans erreur.
+
+## [2026-12-23] — Connexion fiabilisée (email) et liens d'emails réparés
+
+### Corrigé
+- **« Email ou mot de passe incorrect » sur un compte valide** — la recherche du compte est un `=` exact en base et aucune couche ne normalisait la saisie : une majuscule (`Sam@Gmail.com`) ou un espace de copier-coller suffisait à ne trouver aucun compte, avec le même message qu'un vrai mauvais mot de passe. `normalizeEmail()` (`backend/src/utils/email.ts`) applique `trim` + minuscules au **login**, à l'**inscription** (stockage normalisé, plus de doublon apparent `Sam@` / `sam@`), au **mot de passe oublié** et au **renvoi de vérification** ; les schémas Zod de `auth.validator.ts` normalisent aussi la valeur reçue. Aucun compte existant à reprendre : toutes les adresses en base sont déjà en minuscules.
+- **Liens des emails cassés quand `FRONTEND_URL` liste plusieurs origines** — la variable sert au CORS (liste séparée par des virgules) mais était interpolée brute dans les liens : avec `https://solid-eat.com,https://solid-eat.fr`, le lien de réinitialisation devenait `https://solid-eat.com,https://solid-eat.fr/auth/reset-password?token=…`. `frontendBaseUrl()` retient la première origine non vide et retire le slash final, appliqué aux **18 liens d'emails** et aux URLs de retour Stripe (`/connect-vendeur?status=…`).
+
+### Ajouté
+- Tests de régression : `utils/__tests__/email.test.ts`, `validators/__tests__/auth.validator.test.ts`, `services/__tests__/auth.service.email-normalization.test.ts`. Suite backend **206/206**, `tsc --noEmit` sans erreur.
+- README : section « Comptes, connexion et liens envoyés par email » (normalisation, `frontendBaseUrl`, validité 1 h du lien de réinitialisation, indépendance vis-à-vis de Redis).
+
 ## [2026-12-23] — Mise en production de l'offre de lancement
 
 ### Déployé
@@ -31,12 +51,16 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 ### Ajouté
 - `backend/src/services/payout.service.ts` — reversements idempotents (`payoutTransferId`), rattrapage par compte et par lot ; 6 tests dédiés (suite backend **184/184**).
 
-## [Unreleased]
+## [2026-12-23] — CORS : préversions Vercel utilisables
+
+### Déployé
+- Fusion dans `main` (`6c52b62`), déploiement Railway `6d79c339` **SUCCESS**. Journal : `12 migrations found`, `No pending migrations to apply.`, puis `[CORS] Préversion autorisée: https://solideat-8n6su34bw-sam-takas-projects.vercel.app` — une vraie préversion appelle désormais l'API.
+- Vérifications en direct : préflight `OPTIONS /api/meals` depuis `https://solideat-ebi91yf79-sam-takas-projects.vercel.app` → **204** avec `access-control-allow-origin` et `access-control-allow-credentials: true` ; préflight depuis `https://evil.com` → **200 sans** en-tête CORS et **sans 500** ; `GET /api/meals` depuis `https://solid-eat.com` → **200** avec en-tête CORS ; `/health` → **200** `database: connected`.
 
 ### Corrigé
 - **Préversions Vercel inutilisables (CORS)** : toute URL `*.vercel.app` de préversion était refusée et le refus levait une erreur Express transformée en **500** (`Unhandled error in Express handler: Non autorisé par CORS`). La liste blanche vit dans `backend/src/config/cors.ts` : origines déclarées (`FRONTEND_URL`, variantes `www`), nouvelle variable `CORS_EXTRA_ORIGINS`, et préversions du projet (`solideat-<hash>-<équipe>.vercel.app`, `solideat-git-<branche>-…`) acceptées automatiquement. Un refus renvoie désormais l'absence d'en-tête CORS (blocage navigateur) et une ligne `[CORS] Origine refusée: …`, sans 500. Motif ancré sur `solideat` : `solideat.evil.vercel.app` et `solid-eat.com.evil.com` restent refusés. Tests : 6 unitaires + 5 HTTP (supertest), suite backend **195/195**.
 
-### Ajouté
+## [Unreleased]
 - **Offre de lancement 2027 — implémentation (variante C)** : la vente de repas n'est plus conditionnée à un abonnement. `backend/src/services/access.service.ts` centralise les droits (`COMMISSION_CENTS=100`, `FRANCHISE_MEALS=10`, `MAX_TIP_CENTS=300`, `LAUNCH_GRANT_MONTHS=6`, `LAUNCH_GRANT_EXTENSION_MONTHS=6`, `getEntitlements`, `isPremiumUser`, `computeCommissionCents`).
 - `backend/src/services/launch.service.ts` : dotation de lancement à l'inscription (`initialLaunchGrantUntil`), attribution du badge **Membre Fondateur** avec rang (`tryAssignFounder`, cohorte plafonnée par `FOUNDER_COHORT_SIZE`, défaut 100), prolongation de 6 mois (`extendEligibleLaunchGrants`).
 - `backend/src/jobs/launch.jobs.ts` : job quotidien (04:00) de prolongation des dotations, enregistré dans `index.ts`.

@@ -6,6 +6,7 @@ import { quotaService } from '../services/quota.service';
 import { userService } from '../services/user.service';
 import { environmentalService } from '../services/environmental.service';
 import { getEntitlements, isPremiumUser } from '../services/access.service';
+import { frontendBaseUrl } from '../utils/email';
 
 export class UserController {
   /**
@@ -391,8 +392,8 @@ export class UserController {
         });
       }
 
-      const refreshUrl = `${process.env.FRONTEND_URL || 'https://solid-eat.com'}/connect-vendeur?status=refresh`;
-      const returnUrl = `${process.env.FRONTEND_URL || 'https://solid-eat.com'}/connect-vendeur?status=success`;
+      const refreshUrl = `${frontendBaseUrl('https://solid-eat.com')}/connect-vendeur?status=refresh`;
+      const returnUrl = `${frontendBaseUrl('https://solid-eat.com')}/connect-vendeur?status=success`;
       const accountLink = await stripeService.createAccountLink(accountId, refreshUrl, returnUrl);
 
       res.json({

@@ -1,8 +1,14 @@
 import { z } from 'zod';
 
 // Schéma de validation pour l'inscription
+// L'email est toujours normalisé (espaces retirés, minuscules) : sans cela,
+// « Sam@Gmail.com » et « sam@gmail.com » sont deux comptes distincts en base,
+// et une connexion qui ne respecte pas la casse exacte échoue avec
+// « Email ou mot de passe incorrect » alors que les identifiants sont bons.
+const emailField = z.string().trim().toLowerCase().email('Email invalide');
+
 export const registerSchema = z.object({
-  email: z.string().email('Email invalide'),
+  email: emailField,
   password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères'),
   phone: z.string().regex(/^\+33[1-9]\d{8}$/, 'Numéro de téléphone invalide (format: +33XXXXXXXXX)'),
   firstName: z.string().min(1, 'Le prénom est requis'),
@@ -21,7 +27,7 @@ export type RegisterDto = z.infer<typeof registerSchema>;
 
 // Schéma de validation pour la connexion
 export const loginSchema = z.object({
-  email: z.string().email('Email invalide'),
+  email: emailField,
   password: z.string().min(1, 'Le mot de passe est requis'),
 });
 
@@ -43,7 +49,7 @@ export type VerifyPhoneDto = z.infer<typeof verifyPhoneSchema>;
 
 // Schéma de validation pour mot de passe oublié
 export const forgotPasswordSchema = z.object({
-  email: z.string().email('Email invalide'),
+  email: emailField,
 });
 
 export type ForgotPasswordDto = z.infer<typeof forgotPasswordSchema>;
