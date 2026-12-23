@@ -111,6 +111,11 @@ Premium 12 mois **+ vente autorisée** (5 €, commission 1 €) pour les 500 pr
 - ⚠️ discours un peu plus complexe à tenir (plusieurs conditions)
 - Effort : ~5,5 jours (le pourboire ajoute 0,5 j)
 
+> **Arbitrage ouvert, à trancher avec `docs/pm/MODELE_ECONOMIQUE_2027.md` §5.** Deux lectures du point 2 sont possibles :
+> **(a)** la vente est offerte aux **100 premiers cuisiniers seulement**, l'abonnement vendeur revient ensuite — c'est la lettre de la variante C validée le 2026-12-23 ;
+> **(b)** la vente est offerte à **tous** en 2027, et l'abonnement vendeur n'est jamais réintroduit (remplacé en 2028 par *Cuisinier+* : quota + assurance + visibilité).
+> **Recommandation : (b).** La (a) recrée un paywall sur la seule fonction qui produit de l'offre, et il faudra l'expliquer aux 101ᵉ cuisinier. La (b) est plus simple à dire, coûte la même chose (la commission reste prélevée) et rend le récit cohérent avec l'abandon du premium cosmétique.
+
 **Recommandation : C.** Si tu veux la version la plus simple à expliquer pour une première campagne, prends B : elle est plus courte à dire et elle a le même effet sur l'offre. A est la seule que je déconseille : elle produit des inscrits, pas un marché.
 
 ---
