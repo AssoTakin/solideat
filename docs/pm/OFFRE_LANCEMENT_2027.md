@@ -33,6 +33,7 @@ Référentiel réel des droits (relevé dans le code le 2026-12-23, pas dans la 
 | Mode incognito, adresse floutée, historique masqué | ✗ | **✓** | ✓ |
 | Badges exclusifs | ✗ | **✓** | ✓ |
 | **Vendre un repas à 5 €** | ✗ | **✗ (abonnement requis)** | ✓ |
+| Pourboire au cuisinier (1–3 €, optionnel) | ✗ | **✓ (100 % cuisinier, sans commission)** | ✓ |
 | Carte bancaire demandée | — | **jamais** | oui (Stripe) |
 
 Sources : `quota.service.ts:62,110`, `meal.service.ts:196,236,391`, `reservation.service.ts:156`, `environmental.service.ts:22`, `user.service.ts:129,214`, `dashboard.service.ts:206`, `badge.service.ts:53`, `meal.service.ts:34` pour la vente.
@@ -96,18 +97,50 @@ Premium 12 mois **+ vente autorisée** (5 €, commission 1 €) pour les 500 pr
 - ⚠️ suppose un KYC Connect fonctionnel (blocage dur du code sinon)
 - Effort : ~4,5 jours
 
-### Variante C — hybride, ma recommandation
+### Variante C — hybride, ma recommandation (retenue par Sam le 2026-12-23)
 1. Premium gratuit **6 mois** (prolongeable de 6 mois si ≥ 1 repas publié dans les 60 jours).
 2. **Vente gratuite pour les 100 premiers cuisiniers** (ou 20 repas vendus, au premier des deux termes) — le reste passe par l'abonnement.
-3. Commission 1 €/repas maintenue, prix libéré entre 3 et 15 €.
+3. Commission 1 €/repas maintenue, **prix maintenu à 5 €** (voir §5 bis : la fourchette 3–15 € est retirée).
 4. Badge « Membre Fondateur » permanent + compteur public de places.
+5. **Pourboire optionnel** de 1 à 3 € au cuisinier, sans commission.
+6. **Franchise de commission** : les 10 premiers repas vendus par un cuisinier ne supportent aucune commission plateforme.
 - ✅ urgence réelle (6 mois, places limitées, condition de prolongation)
 - ✅ amorce l'offre sans offrir la vente à vie
 - ✅ coût maîtrisé, réversible
-- ⚠️ discours un peu plus complexe à tenir (2 conditions au lieu d'1)
-- Effort : ~5 jours
+- ✅ prix unique = récit solidaire intact
+- ⚠️ discours un peu plus complexe à tenir (plusieurs conditions)
+- Effort : ~5,5 jours (le pourboire ajoute 0,5 j)
 
 **Recommandation : C.** Si tu veux la version la plus simple à expliquer pour une première campagne, prends B : elle est plus courte à dire et elle a le même effet sur l'offre. A est la seule que je déconseille : elle produit des inscrits, pas un marché.
+
+---
+
+## 5 bis. Politique tarifaire — la fourchette 3–15 € est retirée
+
+**Décision du 2026-12-23** : le prix reste **figé à 5 €** au lancement. La proposition d'ouvrir jusqu'à 15 € faite la veille est **retirée**, pour trois raisons.
+
+**1. La nature du produit change, pas seulement le prix.** À 5 €, un repas est une participation aux frais : le cuisinier partage un plat qu'il a cuisiné pour lui. À 15 €, c'est une prestation de restauration. Le récit (« je partage mes restes ») devient faux, et les cuisiniers attirés ne sont plus des passionnés mais des vendeurs à la recherche d'un canal sans charges.
+
+**2. Le risque juridique devient concret.** En France, la vente ponctuelle de repas par un particulier relève du partage ; une activité répétée et lucrative bascule vers la restauration (déclaration d'activité, hygiène HACCP, TVA, cotisations). Le quota de 3 repas par semaine limite déjà ce glissement — le porter à 15 € par repas l'annule.
+
+**3. On n'a pas de problème de prix, on a un problème de rémunération du cuisinier.** Le vrai grief est que 5 € rapportent 3,67 € net, ce qui ne récompense pas l'effort. Trois leviers corrigent cela **sans** toucher au prix ni au récit :
+
+| Levier | Effet cuisinier | Coût plateforme |
+|---|---|---|
+| **Franchise de commission** : 0 € de commission sur les 10 premiers repas vendus | +1 € / repas | ≤ 1 000 € pour 100 cuisiniers |
+| **Pourboire optionnel** 1–3 €, 100 % reversé, sans commission | +0 à 3 € / repas, à la discrétion de l'acheteur | 0 € |
+| **Abonnement vendeur offert** aux 100 premiers cuisiniers | +9 €/mois | 0 € (manque à gagner théorique) |
+
+Résultat : net cuisinier de **4,55 à 7,55 €** sur un repas à 5 €, sans jamais transformer Solideat en plateforme de vente.
+
+**Garde-fous à conserver**
+- Prix unique 5 €, sans option, sans supplément, sans « menu ».
+- Quota de 3 repas proposés par semaine : un cuisinier ne peut pas en faire un revenu.
+- Aucun classement par prix, aucun badge « top vendeur », aucune fonction de fidélisation marchande pour les cuisiniers.
+- Le pourboire est un remerciement, jamais un prix : il n'apparaît pas dans la fiche du repas, seulement au moment du paiement.
+
+**Clause de révision** : la question du prix se réexamine **après 100 repas publiés et 50 cuisiniers actifs**, sur données réelles. Si les cuisiniers partent, on ouvre un palier « grande table » (8 €) dans une seule ville, en test, avec un cadre juridique explicite. Pas avant.
+
 
 ---
 
@@ -280,7 +313,17 @@ Garde-fous `claim` : e-mail vérifié, CGU + charte acceptées, compte < 30 jour
 | US-076 | Badge Membre Fondateur + bandeau dashboard | 2 |
 | US-077 | 6 templates e-mail de campagne | 2 |
 | US-078 | Recette de bout en bout en production | 3 |
-| **Total** | | **29 pts ≈ 5 jours** |
+| US-079 | Pourboire optionnel au cuisinier (PaymentIntent, 0 % commission) | 3 |
+| US-080 | Franchise de commission sur les 10 premiers repas vendus | 2 |
+| **Total** | | **34 pts ≈ 5,5 jours** |
+
+### 7.11 Pourboire et franchise de commission (Stripe)
+
+**Pourboire** : montant ajouté au `PaymentIntent` de la réservation, `application_fee_amount` **inchangé** (le pourboire part intégralement au cuisinier via `transfer_data.amount`). Plafonné à 3 €, proposé à 1 €, 2 €, 3 € ou « merci, sans pourboire ». Stocké dans `Transaction.tipAmount` (nouvelle colonne, migration additive). Aucune commission prélevée dessus, aucun impact sur le prix affiché.
+
+**Franchise** : compteur `User.paidMealsSold` (déjà présent en `mealsServed`) ; tant que `< 10`, `platformFeeAmount = 0` et la ligne « commission » du récapitulatif affiche « offerte (x/10) ». Au-delà, 1 €. Effet : le cuisinier voit son net passer de 3,67 € à ~4,55 € sur ses dix premiers repas — sans que l'acheteur paie un centime de plus, et sans toucher au récit solidaire.
+
+**Contrainte de conception** : le pourboire ne doit **jamais** apparaître sur la fiche du repas ni dans la recherche. C'est un remerciement post-réservation, pas un prix déguisé.
 
 ---
 
@@ -306,7 +349,7 @@ Relevés le 2026-12-23, ils conditionnent la réussite de la campagne :
 3. **SPF incomplet** : `solid-eat.com` n'autorise que Hostinger (`include:_spf.mail.hostinger.com`). Resend n'est couvert que par DKIM (`resend._domainkey` présent). `solid-eat.fr` n'a **ni SPF, ni MX, ni DMARC**.
 4. **DMARC en `p=none`** : aucun durcissement, Gmail/Yahoo peuvent classer en spam dès les premiers volumes.
 5. **Aucun `package-lock.json`** : builds non reproductibles, donc comportement de production non garanti le jour du lancement.
-6. **Prix figé à 5 €** (`meal.service.ts:41`) et prix premium non modifiable : frein à l'offre.
+6. **Prix figé à 5 €** (`meal.service.ts:41`) : **maintenu volontairement** (voir §5 bis). En revanche la vérification `data.price !== 5` doit devenir un plafond (`> 5`) plutôt qu'une égalité, pour tolérer les arrondis et les repas gratuits.
 
 ---
 
@@ -316,7 +359,7 @@ Relevés le 2026-12-23, ils conditionnent la réussite de la campagne :
 2. Durée : 12 mois ou 6 + 6 conditionnels.
 3. Vente : réservée à l'abonnement (demande initiale) ou offerte à une cohorte de cuisiniers.
 4. Taille de cohorte : 100, 500 ou illimitée.
-5. Prix des repas : figé à 5 € ou ouvert 3–15 €.
+5. Prix des repas : **tranché — 5 € maintenu**, révision seulement après 100 repas publiés.
 6. Date d'ouverture : 15/01/2027 (réaliste) ou report au 01/02/2027 après correction des points du §10.
 
 ---

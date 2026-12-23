@@ -12,6 +12,7 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 - `CHANGELOG.md` à la racine du dépôt.
 
 ### Modifié
+- `docs/pm/OFFRE_LANCEMENT_2027.md` : **variante C retenue** (premium 6 + 6 mois conditionnels, vente offerte aux 100 premiers cuisiniers, badge Fondateur) ; **prix maintenu à 5 €** (proposition 3–15 € retirée, §5 bis) ; ajout du pourboire optionnel et de la franchise de commission sur les 10 premiers repas ; US-079 et US-080 ajoutées (34 pts).
 - `docs/dev/AVANCEMENT_GLOBAL.md` : en-tête réaligné sur l'état vérifié du 2026-12-23 et renvoi vers le point projet.
 - `references/build-notes.md` : audit d'état de production et limites d'accès relevées le 2026-12-23.
 
