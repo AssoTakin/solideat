@@ -1,6 +1,7 @@
 import prisma from '../config/database';
 import { MealStatus } from '@prisma/client';
 import { quotaService } from './quota.service';
+import { getEntitlements } from './access.service';
 
 export interface DashboardStats {
   // Récapitulatif d'activité
@@ -203,7 +204,7 @@ export class DashboardService {
 
     // Statistiques premium
     let premium;
-    if (user.subscriptionType !== 'FREE') {
+    if (getEntitlements(user).isPremium) {
       // Calculer CO2 évité (estimation : 2.5 kg CO2 par repas sauvé)
       const co2PerMeal = 2.5;
       const co2Avoided = user.mealsSaved * co2PerMeal;

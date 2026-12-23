@@ -1,5 +1,6 @@
 import { Prisma, MealStatus } from '@prisma/client';
 import prisma from '../config/database';
+import { computeCommissionCents, getEntitlements, isPremiumUser } from './access.service';
 import { CreateMealDto, UpdateMealDto } from '../validators/meal.validator';
 import { geolocationService } from './geolocation.service';
 import { bonusDonorService } from './bonus-donor.service';
@@ -17,6 +18,9 @@ export class MealService {
       throw new Error(`Quota hebdomadaire atteint. ${quota.message}`);
     }
 
+    // Nombre de repas déjà servis par le vendeur (pilote la franchise de commission)
+    let sellerMealsServed = 0;
+
     // Vérifier le statut premium si un prix est défini
     if (data.price !== null && data.price !== undefined && data.price > 0) {
       const user = await prisma.user.findUnique({
@@ -27,20 +31,22 @@ export class MealService {
           stripeConnectOnboardingComplete: true,
           paidMealsSoldBeforePayoutReady: true,
           paidMealsPayoutBlocked: true,
+          mealsServed: true,
         },
       });
 
-      // Seuls les membres premium peuvent vendre des repas
-      if (!user || user.subscriptionType === 'FREE') {
-        throw new Error(
-          'Seuls les membres premium peuvent vendre des repas. Passez au Premium pour accéder à cette fonctionnalité.'
-        );
+      // La vente est ouverte à tous : la contrepartie est la commission prélevée
+      // sur chaque repas vendu, jamais un abonnement (variante C, 2027).
+      if (!user) {
+        throw new Error('Utilisateur non trouvé');
       }
+
+      sellerMealsServed = user.mealsServed ?? 0;
 
       // Le prix doit être exactement 5€ selon les spécifications
       if (data.price !== 5) {
         throw new Error(
-          'Le prix de vente est fixé à 5€ par repas. Vous recevrez environ 3,67€ après frais de service et frais de transaction.'
+          'Le prix de vente est fixé à 5€ par repas. Vous recevez 4,67€ sur vos 10 premiers repas (commission offerte), puis 3,67€.'
         );
       }
 
@@ -104,7 +110,8 @@ export class MealService {
     if (data.price && data.price > 0) {
       const stripeService = (await import('./stripe.service')).stripeService;
       const stripeFeeCents = stripeService.estimateStripeFeeCents(data.price * 100);
-      platformFeeAmount = (100 + stripeFeeCents) / 100; // 1€ Solideat + frais transaction
+      const commissionCents = computeCommissionCents(sellerMealsServed);
+      platformFeeAmount = (commissionCents + stripeFeeCents) / 100; // commission + frais transaction
       netAmount = data.price - platformFeeAmount;
     }
 
@@ -163,11 +170,17 @@ export class MealService {
   /**
    * Vérifie le quota hebdomadaire de repas proposés
    */
-  async checkWeeklyQuota(userId: string): Promise<{ allowed: boolean; message?: string }> {
+  async checkWeeklyQuota(
+    userId: string
+  ): Promise<{ allowed: boolean; message?: string; limit?: number; remaining?: number }> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
         subscriptionType: true,
+        launchGrantUntil: true,
+        isFounder: true,
+        founderNumber: true,
+        mealsServed: true,
       },
     });
 
@@ -193,16 +206,18 @@ export class MealService {
     });
 
     // Quota selon le type d'abonnement
-    const quota = user.subscriptionType === 'FREE' ? 1 : 3;
+    const quota = getEntitlements(user).mealsPerWeek;
 
     if (mealsThisWeek >= quota) {
       return {
         allowed: false,
         message: `Vous avez atteint votre quota hebdomadaire (${quota} repas).`,
+        limit: quota,
+        remaining: 0,
       };
     }
 
-    return { allowed: true };
+    return { allowed: true, limit: quota, remaining: quota - mealsThisWeek };
   }
 
   async getMeals(filters: {
@@ -231,9 +246,9 @@ export class MealService {
     if (filters.userId) {
       const user = await prisma.user.findUnique({
         where: { id: filters.userId },
-        select: { subscriptionType: true },
+        select: { subscriptionType: true, launchGrantUntil: true, isFounder: true, founderNumber: true },
       });
-      isPremium = user?.subscriptionType !== 'FREE';
+      isPremium = getEntitlements(user).isPremium;
     }
 
     // Limite de distance selon le statut
@@ -385,10 +400,10 @@ export class MealService {
       if (uniqueCookIds.length > 0) {
         const cooks = await prisma.user.findMany({
           where: { id: { in: uniqueCookIds } },
-          select: { id: true, subscriptionType: true, blurAddress: true },
+          select: { id: true, subscriptionType: true, launchGrantUntil: true, blurAddress: true },
         });
         for (const cook of cooks) {
-          if (cook.subscriptionType !== 'FREE' && cook.blurAddress) {
+          if (isPremiumUser(cook) && cook.blurAddress) {
             cookIdsNeedingBlur.add(cook.id);
           }
         }
@@ -458,9 +473,9 @@ export class MealService {
    */
   private applyPublicLocationBlur(
     meal: any,
-    cook: { subscriptionType: string; blurAddress: boolean }
+    cook: { subscriptionType: string; launchGrantUntil?: Date | null; blurAddress: boolean }
   ): any {
-    const isPremium = cook.subscriptionType !== 'FREE';
+    const isPremium = isPremiumUser(cook);
     if (!isPremium || !cook.blurAddress) {
       return meal;
     }
@@ -497,6 +512,7 @@ export class MealService {
             mealsReceived: true,
             addressCity: true,
             subscriptionType: true,
+            launchGrantUntil: true,
             blurAddress: true,
           },
         },
@@ -524,9 +540,10 @@ export class MealService {
     const isCook = requestingUserId === resultMeal.cookId;
     const isReservant = requestingUserId === resultMeal.reservation?.userId;
     const isPublic = !isCook && !isReservant;
-    if (isPublic && resultMeal.cook.subscriptionType !== 'FREE' && resultMeal.cook.blurAddress) {
+    if (isPublic && isPremiumUser(resultMeal.cook) && resultMeal.cook.blurAddress) {
       resultMeal = this.applyPublicLocationBlur(resultMeal, {
         subscriptionType: resultMeal.cook.subscriptionType,
+        launchGrantUntil: resultMeal.cook.launchGrantUntil,
         blurAddress: resultMeal.cook.blurAddress,
       });
     }

@@ -1,4 +1,5 @@
 import prisma from '../config/database';
+import { getEntitlements } from './access.service';
 
 export class EnvironmentalService {
   /**
@@ -10,6 +11,7 @@ export class EnvironmentalService {
       where: { id: userId },
       select: {
         subscriptionType: true,
+        launchGrantUntil: true,
         mealsSaved: true,
       },
     });
@@ -18,8 +20,8 @@ export class EnvironmentalService {
       throw new Error('Utilisateur non trouvé');
     }
 
-    // Vérifier que l'utilisateur est premium
-    if (user.subscriptionType === 'FREE') {
+    // Vérifier que l'utilisateur bénéficie des droits premium
+    if (!getEntitlements(user).isPremium) {
       throw new Error('Cette fonctionnalité est réservée aux membres premium');
     }
 

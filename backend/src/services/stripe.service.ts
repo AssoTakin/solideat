@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import prisma from '../config/database';
 import { SubscriptionType } from '@prisma/client';
+import { COMMISSION_CENTS, MAX_TIP_CENTS } from './access.service';
 
 // Initialiser Stripe avec la clé API
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
@@ -248,11 +249,20 @@ export class StripeService {
     buyerCustomerId: string,
     cookConnectedAccountId: string,
     reservationId: string,
-    mealPriceCents = 500
+    mealPriceCents = 500,
+    options: { tipCents?: number; commissionCents?: number } = {}
   ): Promise<Stripe.PaymentIntent> {
-    const amountCents = mealPriceCents; // ex: 5€ = 500 centimes
-    const stripeFeeCents = this.estimateStripeFeeCents(amountCents); // frais Stripe estimés
-    const platformFeeCents = 100 + stripeFeeCents; // Solideat 1€ + frais transaction inclus
+    // Pourboire facultatif, plafonné, jamais commissionné (100 % cuisinier).
+    const tipCents = Math.max(0, Math.min(options.tipCents ?? 0, MAX_TIP_CENTS));
+    const amountCents = mealPriceCents + tipCents; // ex: 5€ + 2€ de pourboire
+    // Les frais Stripe sont calculés sur le TOTAL (repas + pourboire) : sinon la
+    // plateforme absorberait les frais du pourboire (~0,03 €/repas).
+    const stripeFeeCents = this.estimateStripeFeeCents(amountCents);
+    const commissionCents = Math.max(0, options.commissionCents ?? COMMISSION_CENTS);
+    const platformFeeCents = commissionCents + stripeFeeCents; // commission (0 pendant la franchise) + frais transaction
+    if (amountCents - platformFeeCents <= 0) {
+      throw new Error('Montant de paiement invalide');
+    }
     // Le cuisinier reçoit le montant total moins la commission Solideat qui inclut les frais Stripe
     // Destination charge : Stripe prélève ses frais sur le montant total; l'application fee reste nette pour Solideat
 
@@ -269,6 +279,10 @@ export class StripeService {
       metadata: {
         reservationId,
         type: 'meal_payment',
+        mealPriceCents: String(mealPriceCents),
+        tipCents: String(tipCents),
+        commissionCents: String(commissionCents),
+        stripeFeeCents: String(stripeFeeCents),
         netToCookCents: amountCents - platformFeeCents,
       },
       automatic_payment_methods: { enabled: true },

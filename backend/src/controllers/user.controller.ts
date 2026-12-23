@@ -5,6 +5,7 @@ import { dashboardService } from '../services/dashboard.service';
 import { quotaService } from '../services/quota.service';
 import { userService } from '../services/user.service';
 import { environmentalService } from '../services/environmental.service';
+import { getEntitlements, isPremiumUser } from '../services/access.service';
 
 export class UserController {
   /**
@@ -37,6 +38,10 @@ export class UserController {
           subscriptionType: true,
           subscriptionStart: true,
           subscriptionEnd: true,
+          launchGrantUntil: true,
+          launchGrantExtended: true,
+          isFounder: true,
+          founderNumber: true,
           globalRating: true,
           mealsServed: true,
           mealsReceived: true,
@@ -59,9 +64,13 @@ export class UserController {
         return;
       }
 
+      // Droits effectifs (offre de lancement 2027) : le frontend ne doit jamais
+      // déduire le statut premium de `subscriptionType` seul.
+      const entitlements = getEntitlements(user);
+
       res.json({
         success: true,
-        data: user,
+        data: { ...user, entitlements },
       });
     } catch (error: any) {
       res.status(500).json({
@@ -109,16 +118,16 @@ export class UserController {
         return;
       }
 
-      const isPremium = user.subscriptionType !== 'FREE';
+      const isPremium = isPremiumUser(user);
 
       // Déterminer si le visiteur est Premium pour appliquer les règles de visibilité
       let viewerIsPremium = false;
       if (req.user) {
         const viewer = await prisma.user.findUnique({
           where: { id: req.user.id },
-          select: { subscriptionType: true },
+          select: { subscriptionType: true, launchGrantUntil: true, isFounder: true, founderNumber: true },
         });
-        viewerIsPremium = !!viewer && viewer.subscriptionType !== 'FREE';
+        viewerIsPremium = isPremiumUser(viewer);
       }
 
       // Masquer le téléphone si l'utilisateur a activé la confidentialité (premium uniquement)

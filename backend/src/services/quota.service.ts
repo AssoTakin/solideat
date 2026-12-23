@@ -1,5 +1,6 @@
 import prisma from '../config/database';
 import { sanctionService } from './sanction.service';
+import { getEntitlements } from './access.service';
 
 export type QuotaType = 'weekly' | 'monthly';
 
@@ -33,7 +34,7 @@ export class QuotaService {
   async checkWeeklyReservationQuota(userId: string): Promise<QuotaStatus> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionType: true },
+      select: { subscriptionType: true, launchGrantUntil: true, isFounder: true, founderNumber: true, mealsServed: true },
     });
 
     if (!user) {
@@ -58,8 +59,8 @@ export class QuotaService {
       },
     });
 
-    // Quota selon le type d'abonnement
-    const limit = user.subscriptionType === 'FREE' ? 1 : 3;
+    // Quota selon les droits effectifs (offre de lancement incluse)
+    const limit = getEntitlements(user).reservationsPerWeek;
 
     if (reservationsThisWeek >= limit) {
       return {
@@ -83,7 +84,7 @@ export class QuotaService {
   async checkMonthlyReservationQuota(userId: string): Promise<QuotaStatus> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionType: true },
+      select: { subscriptionType: true, launchGrantUntil: true, isFounder: true, founderNumber: true, mealsServed: true },
     });
 
     if (!user) {
@@ -106,8 +107,8 @@ export class QuotaService {
       },
     });
 
-    // Quota mensuel : 4 pour gratuit, 12 pour premium
-    const limit = user.subscriptionType === 'FREE' ? 4 : 12;
+    // Quota mensuel d'annulations selon les droits effectifs
+    const limit = getEntitlements(user).cancellationsPerMonth;
 
     if (reservationsThisMonth >= limit) {
       return {
@@ -224,7 +225,7 @@ export class QuotaService {
   async getQuotaStatus(userId: string): Promise<QuotaStatusDetailed> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionType: true },
+      select: { subscriptionType: true, launchGrantUntil: true, isFounder: true, founderNumber: true, mealsServed: true },
     });
 
     if (!user) {
@@ -281,7 +282,7 @@ export class QuotaService {
 
     // Vérifier les quotas réduits
     const reducedQuota = await sanctionService.getReducedQuota(userId);
-    const isPremium = user.subscriptionType !== 'FREE';
+    const isPremium = getEntitlements(user).isPremium;
 
     // Vérifier les sanctions actives
     const [reservationBlocked, cancellationBlocked, activeSanctions] = await Promise.all([

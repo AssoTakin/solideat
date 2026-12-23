@@ -31,6 +31,7 @@ describe('EnvironmentalService', () => {
     it('should throw error if user is not premium', async () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({
         subscriptionType: 'FREE',
+        launchGrantUntil: new Date('2000-01-01'),
         mealsSaved: 5,
       });
 

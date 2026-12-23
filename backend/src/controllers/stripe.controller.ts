@@ -5,6 +5,7 @@ import { SubscriptionType } from '@prisma/client';
 import { stripeService } from '../services/stripe.service';
 import { notificationService } from '../services/notification.service';
 import { emailService } from '../services/email.service';
+import { COMMISSION_CENTS } from '../services/access.service';
 
 const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 if (!stripeWebhookSecret) {
@@ -288,13 +289,29 @@ export class StripeController {
       ? await stripeService.isConnectedAccountReady(cookAccountId)
       : false;
 
+    // Montants autoritaires : lus dans les métadonnées du PaymentIntent (source de
+    // vérité), avec repli sur les valeurs historiques pour les paiements antérieurs.
+    const grossCents = paymentIntent.amount_received || paymentIntent.amount || 500;
+    const tipCents = Number(
+      paymentIntent.metadata?.tipCents ?? Math.round((reservation.tipAmount || 0) * 100)
+    ) || 0;
+    const commissionCents = Number(
+      paymentIntent.metadata?.commissionCents ?? COMMISSION_CENTS
+    ) || 0;
+    const stripeFeeCents = Number(paymentIntent.metadata?.stripeFeeCents ?? 0)
+      || stripeService.estimateStripeFeeCents(grossCents);
+    // Le cuisinier supporte les frais de traitement (comme avant), la commission
+    // Solideat est nette, et le pourboire lui revient intégralement.
+    const cookNetCents = Math.max(0, grossCents - stripeFeeCents - commissionCents);
+
     await prisma.$transaction([
       prisma.reservation.update({
         where: { id: reservationId },
         data: {
           paymentStatus: 'PAID',
           stripePaymentIntentId: paymentIntent.id,
-          payoutAmount: 4.0,
+          payoutAmount: cookNetCents / 100,
+          tipAmount: tipCents / 100,
           payoutReady: isPayoutReady,
           payoutPendingReason: isPayoutReady ? null : 'kyc_incomplete',
         },
@@ -305,9 +322,11 @@ export class StripeController {
           mealId: reservation.mealId,
           buyerId: reservation.userId,
           cookId: reservation.meal.cookId,
-          amount: 5.0,
-          platformFee: 1.0,
-          netAmount: 4.0,
+          amount: grossCents / 100,
+          platformFee: commissionCents / 100,
+          netAmount: cookNetCents / 100,
+          tipAmount: tipCents / 100,
+          franchiseApplied: commissionCents === 0,
           currency: 'eur',
           stripePaymentIntentId: paymentIntent.id,
           status: 'PAID',

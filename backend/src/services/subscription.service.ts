@@ -1,6 +1,7 @@
 import prisma from '../config/database';
 import { SubscriptionType } from '@prisma/client';
 import { stripeService } from './stripe.service';
+import { getEntitlements } from './access.service';
 
 export interface SubscriptionPlan {
   id: string;
@@ -87,6 +88,10 @@ export class SubscriptionService {
         stripeSubscriptionId: true,
         stripeSubscriptionStatus: true,
         subscriptionCancelAtPeriodEnd: true,
+        launchGrantUntil: true,
+        isFounder: true,
+        founderNumber: true,
+        mealsServed: true,
       },
     });
 
@@ -94,10 +99,23 @@ export class SubscriptionService {
       throw new Error('Utilisateur non trouvé');
     }
 
+    const entitlements = getEntitlements(user);
+
     if (user.subscriptionType === 'FREE') {
+      // Pendant l'offre de lancement, l'accès premium est offert : `active` est vrai
+      // même sans abonnement Stripe. Le frontend doit se fier à `active`/`isPremium`,
+      // jamais à `type` seul.
       return {
-        type: 'FREE',
-        active: false,
+        type: entitlements.hasLaunchGrant ? 'LAUNCH_GRANT' : 'FREE',
+        active: entitlements.isPremium,
+        isPremium: entitlements.isPremium,
+        source: entitlements.hasLaunchGrant ? 'launch_grant' : 'none',
+        launchGrant: entitlements.hasLaunchGrant,
+        launchGrantUntil: entitlements.launchGrantUntil.toISOString(),
+        isFounder: entitlements.isFounder,
+        founderNumber: entitlements.founderNumber,
+        commissionCents: entitlements.commissionCents,
+        franchiseMealsRemaining: entitlements.franchiseMealsRemaining,
         cancelAtPeriodEnd: false,
       };
     }
@@ -113,6 +131,12 @@ export class SubscriptionService {
       active: isActive,
       cancelled: isCancelled,
       cancelAtPeriodEnd: isCancelled,
+      isPremium: true,
+      source: 'subscription',
+      isFounder: entitlements.isFounder,
+      founderNumber: entitlements.founderNumber,
+      commissionCents: entitlements.commissionCents,
+      franchiseMealsRemaining: entitlements.franchiseMealsRemaining,
       stripeCustomerId: user.stripeCustomerId,
       stripeSubscriptionId: user.stripeSubscriptionId,
       stripeStatus: user.stripeSubscriptionStatus,

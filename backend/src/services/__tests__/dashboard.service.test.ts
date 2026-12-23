@@ -40,9 +40,10 @@ describe('DashboardService', () => {
   describe('getDashboardStats', () => {
     const mockUserId = 'user-123';
 
-    it('devrait retourner les statistiques du tableau de bord pour un utilisateur gratuit', async () => {
+    it('devrait retourner les statistiques du tableau de bord pour un utilisateur gratuit hors offre de lancement', async () => {
       const mockUser = {
         subscriptionType: SubscriptionType.FREE,
+        launchGrantUntil: new Date('2000-01-01'),
         globalRating: 4.5,
         mealsServed: 10,
         mealsReceived: 5,

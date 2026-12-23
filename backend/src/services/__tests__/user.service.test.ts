@@ -205,6 +205,8 @@ describe('UserService - Sprint 10 (US-008, US-009)', () => {
       const recentChangeUser = {
         id: 'user-123',
         subscriptionType: 'FREE',
+        // Offre de lancement terminée : on teste bien le régime gratuit de droit commun
+        launchGrantUntil: new Date('2000-01-01'),
         lastAddressChangeDate: new Date(),
       };
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(recentChangeUser);
@@ -295,6 +297,8 @@ describe('UserService - Sprint 10 (US-008, US-009)', () => {
       const mockFreeUser = {
         id: 'user-123',
         subscriptionType: 'FREE',
+        // Hors offre de lancement : les fonctions premium restent fermées
+        launchGrantUntil: new Date('2000-01-01'),
       };
 
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(mockFreeUser);
