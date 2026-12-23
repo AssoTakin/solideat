@@ -16,7 +16,11 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 - `⚠️ Clés VAPID non configurées` — notifications push réelles inactives en production.
 - Origine de préversion Vercel refusée par CORS sur `/api` : les URL `*.vercel.app` de préversion ne sont pas dans la liste blanche (attendu, ne concerne pas le domaine public).
 
-## [Unreleased]
+## [2026-12-23] — Reversements Stripe fiables (KYC par cuisinier)
+
+### Déployé
+- Fusion de `dev/local-work` dans `main` (`--no-ff`), déploiement Railway `d58d9386` **SUCCESS** sur le commit `8b14bbc`. Journal de démarrage : `12 migrations found`, `No pending migrations to apply.` (ce lot ne contient aucune migration).
+- Vérifications post-déploiement : `https://api.solid-eat.com/health` **200** `database: connected` ; `GET /api/meals?limit=1` **200** ; préflight CORS depuis `https://solid-eat.com` **204** ; bundle frontend inchangé (`index-D5qFwFmJ.js`, aucun changement d'interface dans ce lot).
 
 ### Corrigé
 - **Double paiement du cuisinier** : au ramassage, `payoutAfterPickup` déclenchait un transfert manuel même lorsque le paiement avait été réglé par destination charge — le cuisinier aurait reçu sa part **deux fois** (−5 € par repas pour la plateforme). Le reversement vit désormais dans `payout.service.ts` et ne transfère jamais un paiement `payoutReady`.
@@ -26,6 +30,10 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 
 ### Ajouté
 - `backend/src/services/payout.service.ts` — reversements idempotents (`payoutTransferId`), rattrapage par compte et par lot ; 6 tests dédiés (suite backend **184/184**).
+
+## [Unreleased]
+
+### Ajouté
 - **Offre de lancement 2027 — implémentation (variante C)** : la vente de repas n'est plus conditionnée à un abonnement. `backend/src/services/access.service.ts` centralise les droits (`COMMISSION_CENTS=100`, `FRANCHISE_MEALS=10`, `MAX_TIP_CENTS=300`, `LAUNCH_GRANT_MONTHS=6`, `LAUNCH_GRANT_EXTENSION_MONTHS=6`, `getEntitlements`, `isPremiumUser`, `computeCommissionCents`).
 - `backend/src/services/launch.service.ts` : dotation de lancement à l'inscription (`initialLaunchGrantUntil`), attribution du badge **Membre Fondateur** avec rang (`tryAssignFounder`, cohorte plafonnée par `FOUNDER_COHORT_SIZE`, défaut 100), prolongation de 6 mois (`extendEligibleLaunchGrants`).
 - `backend/src/jobs/launch.jobs.ts` : job quotidien (04:00) de prolongation des dotations, enregistré dans `index.ts`.
