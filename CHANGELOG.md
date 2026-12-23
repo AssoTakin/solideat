@@ -18,7 +18,14 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 
 ## [Unreleased]
 
+### Corrigé
+- **Double paiement du cuisinier** : au ramassage, `payoutAfterPickup` déclenchait un transfert manuel même lorsque le paiement avait été réglé par destination charge — le cuisinier aurait reçu sa part **deux fois** (−5 € par repas pour la plateforme). Le reversement vit désormais dans `payout.service.ts` et ne transfère jamais un paiement `payoutReady`.
+- **Montant codé en dur** : le transfert versait 4,00 € quel que soit le repas, en ignorant le pourboire et la franchise (`transferNetAmountToCook`, supprimé). Le montant versé est le net exact enregistré au paiement (`payoutAmount`).
+- **Fonds bloqués** : un paiement encaissé sur la plateforme pendant un KYC incomplet marquait la réservation `PAYOUT_DONE` sans qu'aucun transfert n'ait lieu — l'argent devenait invisible et non récupérable. La réservation reste `PAID` tant que le transfert n'a pas réussi.
+- **Rattrapage automatique** : les nets en attente sont versés dès que le compte Connect devient capable de recevoir (webhook `account.updated`) et par un job quotidien à 03:30 (`jobs/payout.jobs.ts`).
+
 ### Ajouté
+- `backend/src/services/payout.service.ts` — reversements idempotents (`payoutTransferId`), rattrapage par compte et par lot ; 6 tests dédiés (suite backend **184/184**).
 - **Offre de lancement 2027 — implémentation (variante C)** : la vente de repas n'est plus conditionnée à un abonnement. `backend/src/services/access.service.ts` centralise les droits (`COMMISSION_CENTS=100`, `FRANCHISE_MEALS=10`, `MAX_TIP_CENTS=300`, `LAUNCH_GRANT_MONTHS=6`, `LAUNCH_GRANT_EXTENSION_MONTHS=6`, `getEntitlements`, `isPremiumUser`, `computeCommissionCents`).
 - `backend/src/services/launch.service.ts` : dotation de lancement à l'inscription (`initialLaunchGrantUntil`), attribution du badge **Membre Fondateur** avec rang (`tryAssignFounder`, cohorte plafonnée par `FOUNDER_COHORT_SIZE`, défaut 100), prolongation de 6 mois (`extendEligibleLaunchGrants`).
 - `backend/src/jobs/launch.jobs.ts` : job quotidien (04:00) de prolongation des dotations, enregistré dans `index.ts`.

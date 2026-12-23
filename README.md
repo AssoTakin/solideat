@@ -33,6 +33,15 @@ Le produit a changé de logique en décembre 2026 : **rien n'est payant pour ven
 
 Nets cuisinier : **3,67 €** (commission 1 €) · **4,67 €** (franchise) · **6,64 €** (franchise + pourboire 2 €).
 
+**Versement au cuisinier (KYC par cuisinier)**
+
+Le KYC n'est pas une étape de la plateforme : **chaque cuisinier a son propre compte Stripe Connect Express** et fait vérifier sa propre identité (pièce d'identité, adresse, date de naissance, IBAN) avant de pouvoir encaisser. Solideat n'a aucune vérification globale à passer : son compte plateforme est déjà actif.
+
+- Cuisinier vérifié → **destination charge** : sa part part sur son compte **au moment du paiement**.
+- Cuisinier non vérifié → le paiement est encaissé sur la plateforme, les fonds sont **mis en attente** sur la réservation (`payoutAmount`, `payoutPendingReason = kyc_incomplete`) et lui sont versés automatiquement dès que son compte devient capable de recevoir (webhook `account.updated`, plus un rattrapage quotidien à 03:30).
+- Garde-fou : au-delà de **3 repas payants vendus sans KYC**, la vente est bloquée, avec e-mail et rappel dans le tableau de bord.
+- Le reversement est **idempotent** (`payoutTransferId`) et utilise toujours le net réellement dû, pourboire compris.
+
 **Droits accordés à tous pendant l'offre de lancement**
 
 | Droit | Membre gratuit | Abonné payant (hérité) |

@@ -568,7 +568,12 @@ export class ReservationService {
   }
 
   /**
-   * Déclenche le reversement du revenu net (4€) au cuisinier après récupération.
+   * Reversement au cuisinier après récupération du repas.
+   *
+   * Le montant n'est plus codé en dur (4 €) : on verse exactement le net enregistré
+   * sur la réservation au paiement (`payoutAmount`, pourboire inclus, commission et
+   * frais Stripe déduits). Rien n'est versé pour un destination charge, où l'argent
+   * est déjà parti au moment du paiement.
    */
   async payoutAfterPickup(reservationId: string, cookId: string): Promise<void> {
     const reservation = await prisma.reservation.findUnique({
@@ -584,7 +589,7 @@ export class ReservationService {
     });
 
     if (!reservation) {
-      throw new Error("Réservation non trouvée");
+      throw new Error('Réservation non trouvée');
     }
 
     if (reservation.meal.cookId !== cookId) {
@@ -595,44 +600,45 @@ export class ReservationService {
       throw new Error('Le repas doit être marqué comme récupéré avant le reversement');
     }
 
-    if (reservation.paymentStatus !== 'PAID') {
+    if (reservation.paymentStatus !== 'PAID' && reservation.paymentStatus !== 'PAYOUT_DONE') {
       throw new Error("Le paiement de la réservation n'est pas confirmé");
     }
 
-    const netAmountCents = Math.round((reservation.meal.netAmount || 4) * 100);
-    const cookAccountId = reservation.meal.cook.stripeConnectedAccountId;
+    const { releasePayoutForReservation } = await import('./payout.service');
+    const outcome = await releasePayoutForReservation(reservationId);
 
-    // Si le compte Connect n'était pas prêt au moment du paiement (pas de destination charge),
-    // on effectue maintenant le transfert manuel si le compte est devenu prêt.
-    if (cookAccountId && reservation.stripePaymentIntentId) {
-      const { stripeService } = await import('../services/stripe.service');
-      const isReady = await stripeService.isConnectedAccountReady(cookAccountId);
-      if (isReady) {
-        await stripeService.transferNetAmountToCook(cookAccountId, reservation.stripePaymentIntentId, reservationId);
-      }
+    const netAmountCents = Math.round((reservation.payoutAmount ?? 0) * 100);
+    const formatted = (netAmountCents / 100).toFixed(2).replace('.', ',');
+
+    // Compte pas encore capable de recevoir des transferts : les fonds restent sur
+    // la plateforme et seront versés automatiquement dès la fin du KYC.
+    if (outcome === 'pending_kyc' || outcome === 'failed') {
+      await prisma.reservation.update({
+        where: { id: reservationId },
+        data: { payoutPendingReason: 'kyc_incomplete' },
+      });
+
+      notificationService
+        .sendNotification(
+          cookId,
+          'SYSTEM_MESSAGE',
+          'Reversement en attente',
+          `Votre reversement de ${formatted}€ pour « ${reservation.meal.name} » est en attente : finalisez votre compte vendeur (KYC) pour le recevoir.`,
+          '/dashboard',
+          true
+        )
+        .catch(() => {
+          // Erreur silencieuse
+        });
+      return;
     }
 
-    await prisma.$transaction([
-      prisma.reservation.update({
-        where: { id: reservationId },
-        data: {
-          paymentStatus: 'PAYOUT_DONE',
-          payoutAmount: netAmountCents,
-        },
-      }),
-      prisma.transaction.updateMany({
-        where: { reservationId },
-        data: { status: 'PAYOUT_DONE' },
-      }),
-    ]);
-
-    // Notifier le cuisinier
     notificationService
       .sendNotification(
         cookId,
         'SYSTEM_MESSAGE',
         'Reversement effectué',
-        `Vous avez reçu ${(netAmountCents / 100).toFixed(2).replace('.', ',')}€ pour le repas "${reservation.meal.name}".`,
+        `Vous avez reçu ${formatted}€ pour le repas "${reservation.meal.name}".`,
         `/dashboard`,
         true
       )
