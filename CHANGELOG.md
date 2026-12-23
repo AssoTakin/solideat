@@ -31,12 +31,16 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 ### Ajouté
 - `backend/src/services/payout.service.ts` — reversements idempotents (`payoutTransferId`), rattrapage par compte et par lot ; 6 tests dédiés (suite backend **184/184**).
 
-## [Unreleased]
+## [2026-12-23] — CORS : préversions Vercel utilisables
+
+### Déployé
+- Fusion dans `main` (`6c52b62`), déploiement Railway `6d79c339` **SUCCESS**. Journal : `12 migrations found`, `No pending migrations to apply.`, puis `[CORS] Préversion autorisée: https://solideat-8n6su34bw-sam-takas-projects.vercel.app` — une vraie préversion appelle désormais l'API.
+- Vérifications en direct : préflight `OPTIONS /api/meals` depuis `https://solideat-ebi91yf79-sam-takas-projects.vercel.app` → **204** avec `access-control-allow-origin` et `access-control-allow-credentials: true` ; préflight depuis `https://evil.com` → **200 sans** en-tête CORS et **sans 500** ; `GET /api/meals` depuis `https://solid-eat.com` → **200** avec en-tête CORS ; `/health` → **200** `database: connected`.
 
 ### Corrigé
 - **Préversions Vercel inutilisables (CORS)** : toute URL `*.vercel.app` de préversion était refusée et le refus levait une erreur Express transformée en **500** (`Unhandled error in Express handler: Non autorisé par CORS`). La liste blanche vit dans `backend/src/config/cors.ts` : origines déclarées (`FRONTEND_URL`, variantes `www`), nouvelle variable `CORS_EXTRA_ORIGINS`, et préversions du projet (`solideat-<hash>-<équipe>.vercel.app`, `solideat-git-<branche>-…`) acceptées automatiquement. Un refus renvoie désormais l'absence d'en-tête CORS (blocage navigateur) et une ligne `[CORS] Origine refusée: …`, sans 500. Motif ancré sur `solideat` : `solideat.evil.vercel.app` et `solid-eat.com.evil.com` restent refusés. Tests : 6 unitaires + 5 HTTP (supertest), suite backend **195/195**.
 
-### Ajouté
+## [Unreleased]
 - **Offre de lancement 2027 — implémentation (variante C)** : la vente de repas n'est plus conditionnée à un abonnement. `backend/src/services/access.service.ts` centralise les droits (`COMMISSION_CENTS=100`, `FRANCHISE_MEALS=10`, `MAX_TIP_CENTS=300`, `LAUNCH_GRANT_MONTHS=6`, `LAUNCH_GRANT_EXTENSION_MONTHS=6`, `getEntitlements`, `isPremiumUser`, `computeCommissionCents`).
 - `backend/src/services/launch.service.ts` : dotation de lancement à l'inscription (`initialLaunchGrantUntil`), attribution du badge **Membre Fondateur** avec rang (`tryAssignFounder`, cohorte plafonnée par `FOUNDER_COHORT_SIZE`, défaut 100), prolongation de 6 mois (`extendEligibleLaunchGrants`).
 - `backend/src/jobs/launch.jobs.ts` : job quotidien (04:00) de prolongation des dotations, enregistré dans `index.ts`.
