@@ -232,6 +232,13 @@ L'API n'accepte que les origines déclarées, plus les préversions Vercel du pr
 - Une origine refusée ne provoque **pas** d'erreur serveur : l'API répond sans en-tête CORS (le navigateur bloque) et journalise `[CORS] Origine refusée: …`.
 - ⚠️ Une préversion appelle la **même API et la même base** que la production. Ne pas tester de paiement réel depuis une préversion sans précaution.
 
+### Comptes, connexion et liens envoyés par email
+
+- **Les emails sont stockés et recherchés en minuscules, sans espaces.** `backoffice` et API normalisent la saisie (`src/utils/email.ts` → `normalizeEmail`) avant toute recherche : `Sam@Gmail.com` et `sam@gmail.com` désignent le même compte. Sans cette normalisation, une majuscule ou un espace de copier-coller produisait « Email ou mot de passe incorrect » sur un compte pourtant valide.
+- **Tous les liens des emails partent de la première origine de `FRONTEND_URL`** (`frontendBaseUrl`) : si la variable liste plusieurs origines pour le CORS (`https://solid-eat.com,https://solid-eat.fr`), l'interpoler telle quelle casserait le lien (`https://solid-eat.com,https://solid-eat.fr/auth/reset-password?…`). Le slash final est retiré.
+- **Réinitialisation du mot de passe** : `POST /auth/forgot-password` répond toujours `200` (ne révèle pas l'existence du compte) et envoie un lien `https://solid-eat.com/auth/reset-password?token=…` valable **1 heure**. Si aucun email n'arrive, vérifier d'abord la graphie exacte de l'adresse — une adresse inconnue ne déclenche aucun envoi, silencieusement.
+- **La connexion ne dépend ni de Redis ni d'un service externe** : JWT signé à la volée, aucun jeton stocké côté serveur. Une panne Redis dégrade le cache, pas l'authentification.
+
 ## 📄 Licence
 
 [À définir]

@@ -4,6 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-23] — Connexion fiabilisée (email) et liens d'emails réparés
+
+### Corrigé
+- **« Email ou mot de passe incorrect » sur un compte valide** — la recherche du compte est un `=` exact en base et aucune couche ne normalisait la saisie : une majuscule (`Sam@Gmail.com`) ou un espace de copier-coller suffisait à ne trouver aucun compte, avec le même message qu'un vrai mauvais mot de passe. `normalizeEmail()` (`backend/src/utils/email.ts`) applique `trim` + minuscules au **login**, à l'**inscription** (stockage normalisé, plus de doublon apparent `Sam@` / `sam@`), au **mot de passe oublié** et au **renvoi de vérification** ; les schémas Zod de `auth.validator.ts` normalisent aussi la valeur reçue. Aucun compte existant à reprendre : toutes les adresses en base sont déjà en minuscules.
+- **Liens des emails cassés quand `FRONTEND_URL` liste plusieurs origines** — la variable sert au CORS (liste séparée par des virgules) mais était interpolée brute dans les liens : avec `https://solid-eat.com,https://solid-eat.fr`, le lien de réinitialisation devenait `https://solid-eat.com,https://solid-eat.fr/auth/reset-password?token=…`. `frontendBaseUrl()` retient la première origine non vide et retire le slash final, appliqué aux **18 liens d'emails** et aux URLs de retour Stripe (`/connect-vendeur?status=…`).
+
+### Ajouté
+- Tests de régression : `utils/__tests__/email.test.ts`, `validators/__tests__/auth.validator.test.ts`, `services/__tests__/auth.service.email-normalization.test.ts`. Suite backend **206/206**, `tsc --noEmit` sans erreur.
+- README : section « Comptes, connexion et liens envoyés par email » (normalisation, `frontendBaseUrl`, validité 1 h du lien de réinitialisation, indépendance vis-à-vis de Redis).
+
 ## [2026-12-23] — Mise en production de l'offre de lancement
 
 ### Déployé

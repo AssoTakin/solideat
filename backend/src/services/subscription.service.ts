@@ -2,6 +2,7 @@ import prisma from '../config/database';
 import { SubscriptionType } from '@prisma/client';
 import { stripeService } from './stripe.service';
 import { getEntitlements } from './access.service';
+import { frontendBaseUrl } from '../utils/email';
 
 export interface SubscriptionPlan {
   id: string;
@@ -171,7 +172,7 @@ export class SubscriptionService {
       `${user.firstName} ${user.lastName}`
     );
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const frontendUrl = frontendBaseUrl();
     const successUrl = `${frontendUrl}/subscriptions/success?session_id={CHECKOUT_SESSION_ID}`;
     const cancelUrl = `${frontendUrl}/subscriptions/plans`;
 

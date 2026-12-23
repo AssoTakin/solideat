@@ -7,6 +7,7 @@ import { smsService } from './sms.service';
 import prisma from '../config/database';
 import { phoneVerificationCache } from './cache.service';
 import { initialLaunchGrantUntil, tryAssignFounder } from './launch.service';
+import { normalizeEmail } from '../utils/email';
 
 export interface AuthResult {
   user: {
@@ -24,6 +25,10 @@ export class AuthService {
    * Inscription d'un nouvel utilisateur
    */
   async register(data: RegisterDto): Promise<{ user: any; emailToken: string; phoneCode: string }> {
+    // L'email est stocké normalisé : sinon « Sam@Gmail.com » créerait un second
+    // compte à côté de « sam@gmail.com » et l'unicité ne serait qu'apparente.
+    data = { ...data, email: normalizeEmail(data.email) };
+
     // Vérifier que l'email n'existe pas déjà
     const existingUserByEmail = await prisma.user.findUnique({
       where: { email: data.email },
@@ -195,8 +200,10 @@ export class AuthService {
    * Connexion
    */
   async login(email: string, password: string): Promise<AuthResult> {
+    // Normalisation défensive : la recherche est un `=` exact en base, donc
+    // toute majuscule ou espace parasite ferait échouer un compte existant.
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { email: normalizeEmail(email) },
     });
 
     if (!user) {
@@ -275,7 +282,7 @@ export class AuthService {
    */
   async forgotPassword(email: string): Promise<void> {
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { email: normalizeEmail(email) },
     });
 
     if (!user) {

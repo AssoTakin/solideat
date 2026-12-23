@@ -6,6 +6,7 @@ import { smsService } from '../services/sms.service';
 import prisma from '../config/database';
 import { phoneVerificationCache } from '../services/cache.service';
 import { recordFailedLogin, resetLoginAttempts } from '../middleware/loginRateLimit.middleware';
+import { normalizeEmail } from '../utils/email';
 
 export class AuthController {
   /**
@@ -175,7 +176,7 @@ export class AuthController {
       }
 
       const user = await prisma.user.findUnique({
-        where: { email },
+        where: { email: normalizeEmail(email) },
       });
 
       if (!user) {

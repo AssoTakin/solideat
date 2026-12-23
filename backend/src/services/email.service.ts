@@ -1,5 +1,6 @@
 import * as nodemailer from 'nodemailer';
 import axios from 'axios';
+import { frontendBaseUrl } from '../utils/email';
 
 export class EmailService {
   private transporter: nodemailer.Transporter | null = null;
@@ -107,7 +108,7 @@ export class EmailService {
    * Envoie un email de vérification
    */
   async sendVerificationEmail(to: string, token: string): Promise<void> {
-    const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify?token=${token}`;
+    const verificationUrl = `${frontendBaseUrl()}/verify?token=${token}`;
 
     const subject = 'Vérifiez votre email - SOLID\'EAT';
     const html = `
@@ -134,8 +135,8 @@ export class EmailService {
    */
   async sendNotificationEmail(to: string, title: string, message: string, link?: string): Promise<void> {
     const actionUrl = link
-      ? (link.startsWith('http') ? link : `${process.env.FRONTEND_URL || 'http://localhost:5173'}${link}`)
-      : `${process.env.FRONTEND_URL || 'http://localhost:5173'}/notifications`;
+      ? (link.startsWith('http') ? link : `${frontendBaseUrl()}${link}`)
+      : `${frontendBaseUrl()}/notifications`;
 
     const subject = `${title} - SOLID'EAT`;
     const html = `
@@ -167,7 +168,7 @@ export class EmailService {
       <h1>Félicitations !</h1>
       <p>Vous avez reçu ${count} bonus donateur${count > 1 ? 's' : ''} pour votre contribution à la lutte contre le gaspillage alimentaire.</p>
       <p>Ces bonus sont valables pendant 2 semaines. Utilisez-les pour réserver des repas sans en proposer en retour.</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard">Voir mes bonus</a></p>
+      <p><a href="${frontendBaseUrl()}/dashboard">Voir mes bonus</a></p>
     `;
     const text = `Vous avez reçu ${count} bonus donateur${count > 1 ? 's' : ''}. Valables 2 semaines.`;
 
@@ -183,7 +184,7 @@ export class EmailService {
       <h1>Bonus donateur reçu !</h1>
       <p>${senderName} vous a transféré un bonus donateur.</p>
       <p>Ce bonus est valable pendant 2 semaines. Utilisez-le pour réserver des repas sans en proposer en retour.</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard">Voir mes bonus</a></p>
+      <p><a href="${frontendBaseUrl()}/dashboard">Voir mes bonus</a></p>
     `;
     const text = `${senderName} vous a transféré un bonus donateur. Valable 2 semaines.`;
 
@@ -199,7 +200,7 @@ export class EmailService {
       <h1>Rappel : Bonus donateur expirant</h1>
       <p>Votre bonus donateur expire dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''}.</p>
       <p>Utilisez-le rapidement pour réserver un repas sans en proposer en retour !</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard">Voir mes bonus</a></p>
+      <p><a href="${frontendBaseUrl()}/dashboard">Voir mes bonus</a></p>
     `;
     const text = `Votre bonus donateur expire dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''}. Utilisez-le rapidement !`;
 
@@ -210,7 +211,7 @@ export class EmailService {
    * Envoie un email de réinitialisation de mot de passe
    */
   async sendPasswordResetEmail(to: string, token: string): Promise<void> {
-    const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/auth/reset-password?token=${token}`;
+    const resetUrl = `${frontendBaseUrl()}/auth/reset-password?token=${token}`;
 
     const subject = 'Réinitialisation de votre mot de passe - SOLID\'EAT';
     const html = `
@@ -234,7 +235,7 @@ export class EmailService {
       <h1>Félicitations !</h1>
       <p>Vous avez obtenu le badge "${badgeName}" !</p>
       <p>Continuez ainsi pour obtenir d'autres badges.</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard">Voir mes badges</a></p>
+      <p><a href="${frontendBaseUrl()}/dashboard">Voir mes badges</a></p>
     `;
     const text = `Vous avez obtenu le badge "${badgeName}" !`;
 
@@ -252,7 +253,7 @@ export class EmailService {
       <p>Votre abonnement premium a été annulé.</p>
       <p>Il restera actif jusqu'au ${dateStr}.</p>
       <p>Vous serez rétrogradé en membre gratuit après cette date.</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/subscriptions">Gérer mon abonnement</a></p>
+      <p><a href="${frontendBaseUrl()}/subscriptions">Gérer mon abonnement</a></p>
     `;
     const text = `Votre abonnement premium a été annulé. Il restera actif jusqu'au ${dateStr}.`;
 
@@ -268,7 +269,7 @@ export class EmailService {
       <h1>Rappel : Abonnement expirant</h1>
       <p>Votre abonnement premium expire dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''}.</p>
       <p>Il sera renouvelé automatiquement si votre carte de paiement est valide.</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/subscriptions">Gérer mon abonnement</a></p>
+      <p><a href="${frontendBaseUrl()}/subscriptions">Gérer mon abonnement</a></p>
     `;
     const text = `Votre abonnement premium expire dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''}. Il sera renouvelé automatiquement si votre carte est valide.`;
 
@@ -284,7 +285,7 @@ export class EmailService {
       <h1>Abonnement expiré</h1>
       <p>Votre abonnement premium a expiré.</p>
       <p>Vous êtes maintenant membre gratuit. Vous pouvez souscrire à un nouvel abonnement à tout moment.</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/subscriptions">Souscrire à un abonnement</a></p>
+      <p><a href="${frontendBaseUrl()}/subscriptions">Souscrire à un abonnement</a></p>
     `;
     const text = 'Votre abonnement premium a expiré. Vous êtes maintenant membre gratuit.';
 
@@ -315,7 +316,7 @@ export class EmailService {
         <li>Statistiques d'impact environnemental</li>
         <li>Masquer votre numéro de téléphone</li>
       </ul>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard">Accéder à mon tableau de bord</a></p>
+      <p><a href="${frontendBaseUrl()}/dashboard">Accéder à mon tableau de bord</a></p>
     `;
     const text = `Votre abonnement premium ${planDisplayName} a été activé avec succès.`;
 
@@ -331,7 +332,7 @@ export class EmailService {
       <h1>Abonnement réactivé</h1>
       <p>Votre abonnement premium a été réactivé avec succès.</p>
       <p>Il se renouvellera normalement à la fin de la période en cours.</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/subscriptions">Gérer mon abonnement</a></p>
+      <p><a href="${frontendBaseUrl()}/subscriptions">Gérer mon abonnement</a></p>
     `;
     const text = 'Votre abonnement premium a été réactivé avec succès. Il se renouvellera normalement.';
 
@@ -347,7 +348,7 @@ export class EmailService {
       <h1>Échec de paiement</h1>
       <p>Le paiement de votre abonnement premium a échoué.</p>
       <p>Veuillez mettre à jour votre méthode de paiement pour continuer à profiter de votre abonnement premium.</p>
-      <p><a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/subscriptions">Mettre à jour ma méthode de paiement</a></p>
+      <p><a href="${frontendBaseUrl()}/subscriptions">Mettre à jour ma méthode de paiement</a></p>
       <p>Si vous ne mettez pas à jour votre méthode de paiement, votre abonnement sera suspendu.</p>
     `;
     const text = 'Le paiement de votre abonnement premium a échoué. Veuillez mettre à jour votre méthode de paiement.';
@@ -359,7 +360,7 @@ export class EmailService {
    * Envoie un email de rappel KYC au cuisinier après une vente sans compte Connect prêt.
    */
   async sendCookKycReminderEmail(to: string, mealName: string, soldCount: number, remainingCount: number): Promise<void> {
-    const onboardingUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/connect-vendeur`;
+    const onboardingUrl = `${frontendBaseUrl()}/connect-vendeur`;
     const isLastWarning = remainingCount <= 0;
 
     const subject = isLastWarning
