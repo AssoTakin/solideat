@@ -59,7 +59,11 @@ export default function MealFiltersComponent({ filters, onFiltersChange }: MealF
     onFiltersChange(resetFilters);
   };
 
-  const isUserPremium = user?.subscriptionType && user.subscriptionType !== 'FREE';
+  // Source de vérité : les droits calculés par le backend (access.service.ts).
+  // Repli sur subscriptionType pour les sessions antérieures à l'offre de lancement.
+  const isUserPremium = user
+    ? user.entitlements?.isPremium ?? (!!user.subscriptionType && user.subscriptionType !== 'FREE')
+    : false;
 
   return (
     <div style={{ padding: '1.5rem', backgroundColor: '#f5f5f5', borderRadius: '8px', marginBottom: '2rem' }}>

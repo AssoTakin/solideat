@@ -86,7 +86,7 @@ export default function EditMeal() {
   const [currentUserId, setCurrentUserId] = useState<string>(
     USE_MOCK_DATA ? mockUsers[0].id : localStorage.getItem('userId') || ''
   );
-  const isPremium = userSubscription?.active && (userSubscription?.type === 'PREMIUM' || userSubscription?.type?.startsWith('PREMIUM'));
+  const isPremium = !!(userSubscription?.active || userSubscription?.isPremium);
 
   useEffect(() => {
     loadData();

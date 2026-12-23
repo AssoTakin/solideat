@@ -18,6 +18,16 @@ export interface SubscriptionPlan {
 export interface CurrentSubscription {
   type: string;
   active: boolean;
+  /** Vrai si l'accès premium est effectif (abonnement payant OU gratuité de lancement). */
+  isPremium?: boolean;
+  /** Origine de l'accès : 'subscription' | 'launch_grant' | 'none'. */
+  source?: string;
+  launchGrant?: boolean;
+  launchGrantUntil?: string;
+  isFounder?: boolean;
+  founderNumber?: number | null;
+  commissionCents?: number;
+  franchiseMealsRemaining?: number;
   startDate?: string;
   endDate?: string;
   stripeCustomerId?: string;

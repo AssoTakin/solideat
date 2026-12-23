@@ -133,7 +133,8 @@ export default function BonusDonorList() {
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <GiftIcon size={24} color={isExpiringSoon ? colors.warning : colors.success} />
-                  {user?.subscriptionType !== 'FREE' && (
+                  {(user?.entitlements?.isPremium ??
+                    (!!user?.subscriptionType && user?.subscriptionType !== 'FREE')) && (
                     <BonusDonorTransfer bonus={bonus} onTransferComplete={loadBonuses} />
                   )}
                 </div>

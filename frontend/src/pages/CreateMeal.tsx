@@ -224,10 +224,8 @@ export default function CreateMeal() {
       const response = await subscriptionService.getCurrentSubscription();
       if (response.success && response.data) {
         setUserSubscription(response.data);
-        // Si premium, permettre jusqu'à 4 parts
-        const isPremiumSub =
-          response.data.active &&
-          (response.data.type === 'PREMIUM' || response.data.type.startsWith('PREMIUM'));
+        // Accès premium effectif : abonnement payant OU gratuité de lancement
+        const isPremiumSub = !!(response.data.active || response.data.isPremium);
         if (isPremiumSub) {
           step1Form.setValue('portions', 1);
         }
@@ -514,9 +512,7 @@ export default function CreateMeal() {
     }
   };
 
-  const isPremium =
-    userSubscription?.active &&
-    (userSubscription?.type === 'PREMIUM' || userSubscription?.type?.startsWith('PREMIUM'));
+  const isPremium = !!(userSubscription?.active || userSubscription?.isPremium);
 
   return (
     <div

@@ -99,9 +99,14 @@ export const reservationService = {
    * Initier le paiement d'une réservation premium
    */
   async initiatePayment(
-    id: string
-  ): Promise<{ success: boolean; data?: { clientSecret: string; paymentIntentId: string }; error?: string }> {
-    const response = await api.post(`/reservations/${id}/pay`);
+    id: string,
+    tipCents = 0
+  ): Promise<{
+    success: boolean;
+    data?: { clientSecret: string; paymentIntentId: string; tipCents?: number; commissionCents?: number };
+    error?: string;
+  }> {
+    const response = await api.post(`/reservations/${id}/pay`, { tipCents });
     return response.data;
   },
 };
