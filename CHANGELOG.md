@@ -25,6 +25,10 @@ Test de bout en bout monté en local (PostgreSQL jetable, backend + front réels
 - **Purge des abonnements morts observée** : après désinscription du service worker dans le navigateur, l'envoi suivant a renvoyé un 404 FCM et le backend a supprimé la ligne (`DELETE FROM "PushSubscription"`) — le nettoyage 404/410 fonctionne.
 - **Limite assumée** : la paire VAPID de production n'est pas accessible hors du conteneur Railway, donc la réception sur `solid-eat.com` n'a pas pu être rejouée avec la clé de prod. Ce qui est prouvé : le code de bout en bout (VAPID → FCM → service worker → affichage) et le défaut de corps vide qui affectait la production.
 
+### Déploiement
+- Merge `dev/local-work` → `main` (`c61a0ea`) et déploiement Vercel le 2026-12-24 : `https://solid-eat.com/sw.js` sert la version corrigée (`payload.body || payload.message`, 50 lignes, `cache-control: must-revalidate`), nouveau bundle front `assets/index-BKM0yq22.js`. Site 200, `/health` 200 (database + redis connected), `/api/push/key` 200.
+- Audit de lancement du 2026-12-24 : routes publiques `/`, `/login`, `/register`, `/meals`, `/premium`, `/push-settings`, `/legal`, `/cgu`, `/charte-sanitaire` → 200 ; `api.solid-eat.com` 200 ; certificats TLS valides jusqu'en février-mars 2027 ; `solid-eat.com` expire le **2027-01-23**, `solid-eat.fr` le 2028-01-23 ; `solid-eat.com` et `solid-eat.fr` servent tous deux l'application ; **0 repas publié** (`/api/meals` → `total: 0`).
+
 ### Documentation
 - `README.md` : contrat de charge entre `push-notification.service.ts` et `sw.js` (le champ lu par le service worker doit correspondre à celui envoyé), et renvoi vers le test de régression.
 - `docs/dev/ETAT_ACTUEL_PROJET.md` : maillon « réception réelle » requalifié — testé en local, non rejoué avec la paire de production.
