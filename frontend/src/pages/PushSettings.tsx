@@ -29,10 +29,31 @@ export default function PushSettings() {
         setError('Impossible de récupérer la clé VAPID.');
       });
 
-    // Vérifier si déjà abonné
+    // Vérifier si déjà abonné côté navigateur… puis réenregistrer côté serveur :
+    // un abonnement local peut être inconnu du backend (jeton expiré au moment
+    // du POST, abonnement créé sur un autre compte, base purgée). Sans cette
+    // resynchronisation l'écran affichait « activées » alors que le serveur
+    // n'avait aucune ligne à notifier. /push/subscribe est idempotent.
     navigator.serviceWorker.ready.then((registration) => {
-      registration.pushManager.getSubscription().then((sub) => {
-        setIsSubscribed(!!sub);
+      registration.pushManager.getSubscription().then(async (sub) => {
+        if (!sub) {
+          setIsSubscribed(false);
+          return;
+        }
+        try {
+          await api.post('/push/subscribe', {
+            endpoint: sub.endpoint,
+            keys: {
+              p256dh: sub.toJSON().keys?.p256dh,
+              auth: sub.toJSON().keys?.auth,
+            },
+          });
+          setIsSubscribed(true);
+        } catch {
+          // Abonnement navigateur non reconnu du serveur : on repart d'un état
+          // honnête (bouton « Activer ») plutôt que d'un faux « activées ».
+          setIsSubscribed(false);
+        }
       });
     });
   }, []);

@@ -78,12 +78,33 @@ describe('PushSettings Page', () => {
   });
 
   it('affiche le bouton de désactivation si déjà abonné', async () => {
-    mockPushManager.getSubscription.mockResolvedValue({ endpoint: 'https://fcm...' } as any);
+    mockPushManager.getSubscription.mockResolvedValue({
+      endpoint: 'https://fcm...',
+      toJSON: () => ({ endpoint: 'https://fcm...', keys: { p256dh: 'k', auth: 'a' } }),
+    } as any);
+    vi.mocked((api as any).post).mockResolvedValue({ data: { success: true } });
 
     renderPage();
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Désactiver les notifications push/i })).toBeInTheDocument();
     });
+    // L'abonnement local est resynchronisé côté serveur au chargement.
+    expect((api as any).post).toHaveBeenCalledWith('/push/subscribe', expect.any(Object));
+  });
+
+  it('reste sur « Activer » si le serveur ne reconnaît pas l’abonnement local', async () => {
+    mockPushManager.getSubscription.mockResolvedValue({
+      endpoint: 'https://fcm...',
+      toJSON: () => ({ endpoint: 'https://fcm...', keys: { p256dh: 'k', auth: 'a' } }),
+    } as any);
+    vi.mocked((api as any).post).mockRejectedValue(new Error('Token invalide ou expiré'));
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Activer les notifications push/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /Désactiver les notifications push/i })).toBeNull();
   });
 });

@@ -1,8 +1,8 @@
 # ÉTAT ACTUEL DU PROJET SOLID'EAT
 
-**Dernière mise à jour** : 2026-12-23  
+**Dernière mise à jour** : 2026-12-24  
 **Agent** : SolidProjectBot  
-**Statut** : Backend + Frontend compilent. API et site en ligne. Cache Redis et notifications push vérifiés en production le 2026-12-23.
+**Statut** : Backend + Frontend compilent. API et site en ligne. Cache Redis et notifications push vérifiés en production le 2026-12-23 ; chaîne push exercée de bout en bout en local le 2026-12-24 (défaut de corps vide trouvé et corrigé, cf. `CHANGELOG.md`).
 
 ---
 
@@ -80,7 +80,8 @@ Tables créées : `User`, `Meal`, `Reservation`, `Review`, `Message`, `Badge`, `
 - Clés VAPID **fixes** en variables Railway ; la génération automatique est réservée au développement.
 - Le service lit `process.env` à chaque appel et dégrade proprement si la paire est invalide (pas de crash au démarrage).
 - `GET /api/push/key` sert la clé publique courante (vérifiée stable après redéploiement) ; `frontend/public/sw.js` servi en `200 application/javascript`.
-- Reste à faire côté humain : réactiver les notifications dans le navigateur/le téléphone (les abonnements signés avec les anciennes paires sont morts) et confirmer la réception réelle.
+- **Chaîne testée de bout en bout le 2026-12-24** sur un harnais local (PostgreSQL jetable, backend et front réels, paire VAPID de test, Chromium) : abonnement FCM réel → `POST /api/push/subscribe` → `notificationService.sendNotification()` → notification affichée par le service worker. Deux défauts trouvés et corrigés : le `sw.js` lisait `message` alors que le back envoie `body` (corps vide sur **toutes** les notifications), et l'écran « Notifications push » affichait « activées ✅ » même quand le serveur n'avait aucune ligne `PushSubscription`.
+- **Non rejoué avec la paire de production** : `VAPID_PRIVATE_KEY` n'est accessible que dans le conteneur Railway. La réception sur `solid-eat.com` reste donc à confirmer sur un appareil réel, après réactivation des notifications dans le navigateur (les abonnements signés avec les anciennes paires sont morts et seront purgés par le back sur réponse 404/410).
 
 ### 3. Service Worker
 
@@ -102,8 +103,8 @@ Tables créées : `User`, `Meal`, `Reservation`, `Review`, `Message`, `Badge`, `
 
 ## 🎯 PROCHAINES ACTIONS RECOMMANDÉES
 
-1. **Recevoir une vraie notification push** après réabonnement (seul maillon non testé de bout en bout).
-2. **Revoir les abonnements `PushSubscription` morts** (créés avec les anciennes paires VAPID) et les purger à la prochaine campagne.
+1. **Mettre en production la correction du service worker** (`body` vide) : merge `dev/local-work` → `main`, puis réabonnement sur un appareil réel pour confirmer la réception avec la paire de prod.
+2. **Purger les abonnements `PushSubscription` morts** (anciennes paires VAPID) — le backend les supprime automatiquement au premier envoi en 404/410.
 3. **Lancer un test E2E** inscription → création repas → réservation → paiement Stripe test.
 4. **Compléter le KYC Stripe Connect** (`acct_1UFfg6EGDGcAZc9q`) avant les premiers reversements.
 

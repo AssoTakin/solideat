@@ -4,6 +4,31 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-24] — Notifications push : chaîne testée pour de vrai, corps des messages réparé
+
+Test de bout en bout monté en local (PostgreSQL jetable, backend + front réels, paire VAPID de test, Chromium) pour répondre à la question « as-tu déjà testé les notifications ? ». Un abonnement FCM réel a été créé dans le navigateur, enregistré par `POST /api/push/subscribe`, puis une notification déclenchée par `notificationService.sendNotification()` — le chemin de code utilisé par les réservations, les messages et les jobs.
+
+### Corrigé
+- **Toutes les notifications push partaient avec un corps vide.** `backend/src/services/push-notification.service.ts` envoie `{ title, body, … }` mais `frontend/public/sw.js` ne lisait que `message` : `body` valait `''` à l'affichage. Preuve avant/après sur la notification réellement reçue par le service worker : `body: ""` → `body: "Corps reçu : la correction du service worker est active."`. Le défaut touchait **toutes** les notifications (réservation, message, avis, sanction, abonnement) et n'émettait aucune erreur.
+- **`sw.js` accepte les deux noms** (`body`, puis `message` pour les charges héritées) et le texte brut d'un push sans JSON alimente désormais `body` au lieu de `message`.
+- **Les notifications ne s'écrasent plus entre elles** : `tag` était `link || 'solideat-notification'`, donc deux notifications visant la même page (ou sans lien) se remplaçaient. Le tag dérive maintenant de l'identifiant métier (`data.id | mealId | reservationId | messageId`) avant le lien.
+- **« Notifications push activées ✅ » alors que le serveur n'avait aucune ligne `PushSubscription`.** L'écran d'état se fondait sur l'abonnement du navigateur seul : un `POST /api/push/subscribe` refusé (jeton expiré, abonnement créé sur un autre compte, base purgée) laissait l'utilisateur croire que tout était actif. `PushSettings.tsx` resynchronise désormais l'abonnement local auprès du serveur au chargement (`/push/subscribe` est idempotent) et retombe sur le bouton « Activer » si le serveur ne le reconnaît pas.
+
+### Ajouté
+- `frontend/src/__tests__/service-worker-push.test.ts` : charge le `sw.js` réel dans un `self` simulé et vérifie l'appel à `showNotification` (charge `body`, charge héritée `message`, push texte, tag distinct par réservation). Aucun test n'exerçait jusqu'ici le service worker.
+- `tests/unit/PushSettings.test.tsx` : cas « abonnement local resynchronisé » et « serveur qui refuse → l'écran revient à Activer ».
+- Suite frontend **15/15** (6 fichiers), `npm run build` OK (`assets/index-DB9VmOVx.js`).
+
+### Vérifié en conditions réelles (harnais local, 2026-12-24)
+- `POST /api/auth/login` → jeton ; `POST /api/push/subscribe` → **200** `Abonnement push enregistré avec succès`, ligne `PushSubscription` en base (endpoint `https://fcm.googleapis.com/preprod/…`).
+- `notificationService.sendNotification()` → ligne `Notification` créée **et** notification affichée par le service worker (titre + corps + `data.link`).
+- **Purge des abonnements morts observée** : après désinscription du service worker dans le navigateur, l'envoi suivant a renvoyé un 404 FCM et le backend a supprimé la ligne (`DELETE FROM "PushSubscription"`) — le nettoyage 404/410 fonctionne.
+- **Limite assumée** : la paire VAPID de production n'est pas accessible hors du conteneur Railway, donc la réception sur `solid-eat.com` n'a pas pu être rejouée avec la clé de prod. Ce qui est prouvé : le code de bout en bout (VAPID → FCM → service worker → affichage) et le défaut de corps vide qui affectait la production.
+
+### Documentation
+- `README.md` : contrat de charge entre `push-notification.service.ts` et `sw.js` (le champ lu par le service worker doit correspondre à celui envoyé), et renvoi vers le test de régression.
+- `docs/dev/ETAT_ACTUEL_PROJET.md` : maillon « réception réelle » requalifié — testé en local, non rejoué avec la paire de production.
+
 ## [2026-12-23] — Cache Redis sain et notifications push réellement actives
 
 ### Corrigé

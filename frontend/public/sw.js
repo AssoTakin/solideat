@@ -5,25 +5,35 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data.json();
   } catch {
-    payload = { title: 'Solideat', message: event.data.text() };
+    payload = { title: 'Solideat', body: event.data.text() };
   }
 
-  const { title, message, icon, badge, link, data } = payload;
+  // Le serveur envoie `body` (cf. push-notification.service.ts) : lire seulement
+  // `message` produisait des notifications au bon titre mais au corps vide.
+  // `message` reste accepté pour les charges héritées.
+  const { title, icon, badge, data } = payload;
+  const body = payload.body || payload.message || '';
+  const link = payload.link || (data && data.link) || '/';
+  const tag =
+    payload.tag ||
+    (data && (data.tag || data.id || data.mealId || data.reservationId || data.messageId)) ||
+    link ||
+    'solideat-notification';
 
   event.waitUntil(
     self.registration.showNotification(title || 'Solideat', {
-      body: message || '',
+      body,
       icon: icon || '/icon-192x192.png',
       badge: badge || '/icon-72x72.png',
-      tag: link || 'solideat-notification',
-      data: data || { link: link || '/' },
+      tag,
+      data: { ...(data || {}), link },
     })
   );
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const link = event.notification.data?.link || '/';
+  const link = (event.notification.data && event.notification.data.link) || '/';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       // Focus sur une fenêtre existante ou ouverture d'un nouvel onglet
