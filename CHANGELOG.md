@@ -28,6 +28,7 @@ Test de bout en bout monté en local (PostgreSQL jetable, backend + front réels
 ### Documentation
 - `README.md` : contrat de charge entre `push-notification.service.ts` et `sw.js` (le champ lu par le service worker doit correspondre à celui envoyé), et renvoi vers le test de régression.
 - `docs/dev/ETAT_ACTUEL_PROJET.md` : maillon « réception réelle » requalifié — testé en local, non rejoué avec la paire de production.
+- `docs/dev/HARNAIS_TEST_PUSH.md` : procédure complète du harnais (base jetable, paire VAPID de test, `.env` non chargé par `npm run dev`, piège `VITE_USE_MOCK_DATA`, origine `localhost` imposée par le CORS, preuve via `getNotifications()`).
 
 ## [2026-12-23] — Cache Redis sain et notifications push réellement actives
 
