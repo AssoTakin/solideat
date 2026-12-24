@@ -1594,7 +1594,7 @@ datasource db {
 - ✅ Prisma : Fonctionne exactement pareil
 - ✅ Schéma de données : Aucun changement
 - ✅ Code backend : Minimal (juste la connexion DB)
-- ✅ Redis : Toujours nécessaire pour cache/queue (Upstash gratuit)
+- ✅ Redis : Toujours nécessaire pour cache/queue (en production : service Redis Railway)
 
 #### 9.7.3 Configuration avec Prisma
 
@@ -1682,7 +1682,7 @@ DATABASE_URL=postgresql://postgres:[PASSWORD]@db.[PROJECT_REF].supabase.co:5432/
 Frontend: React + TypeScript (Vercel)
 Backend: Node.js + Express + Prisma (Railway/Render)
 Database: Supabase PostgreSQL (gratuit)
-Cache/Queue: Upstash Redis (gratuit jusqu'à 10K commands/jour)
+Cache/Queue: service Redis Railway (interne au projet, joint par `REDIS_URL`)
 Storage: Supabase Storage (gratuit 2GB) OU Cloudinary
 Auth: Supabase Auth (optionnel) OU JWT custom
 ```

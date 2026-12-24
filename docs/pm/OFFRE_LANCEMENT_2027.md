@@ -2,8 +2,7 @@
 
 **Date** : 2026-12-23
 **Auteur** : SolidProjectBot
-**Statut** : proposition à valider par Sam — aucun code livré à ce stade
-**Décision attendue** : choix entre les variantes A, B et C (§5) avant le 5 janvier 2027
+**Statut** : **variante C retenue par Sam le 2026-12-23 et déjà en production** (code + migration `20261223120000_launch_grant_founder_tip`). Les variantes A et B sont conservées ci-dessous comme historique de la décision.
 
 ---
 
@@ -74,7 +73,7 @@ Ce que l'offre achète réellement :
 
 **3. Garder la vente payante pendant que tout le reste est gratuit, c'est garder le paywall sur la seule chose qui crée de la valeur.** Résultat prévisible : beaucoup d'inscrits, zéro repas, donc zéro acheteur, donc zéro traction à présenter en levée. C'est le scénario exact de l'échec silencieux.
 
-**4. Le prix figé à 5 € est une contrainte auto-imposée** (`meal.service.ts:41`) : elle empêche un cuisinier de valoriser un plat mijoté, donc décourage les meilleurs. À ouvrir (3–15 €) avant le lancement, sinon l'offre gratuite attirera les cuisiniers les plus faibles.
+**4. Le prix figé à 5 € est une contrainte auto-imposée** (`meal.service.ts:41`) : elle empêche un cuisinier de valoriser un plat mijoté, donc décourage les meilleurs. À ouvrir (3–15 €) avant le lancement, sinon l'offre gratuite attirera les cuisiniers les plus faibles. **Arbitrage du 2026-12-23 : proposition retirée, prix maintenu à 5 € — voir §5 bis.**
 
 **5. Un an, c'est trop long pour un récit de campagne.** Un an de gratuité ne crée aucune urgence. Six mois + prolongation conditionnée à une action (premier repas publié) crée de l'engagement et garde une porte de sortie.
 
@@ -249,7 +248,7 @@ model User {
 ```
 Migration : `20270105000000_add_launch_grant` — 4 colonnes nullables, `prisma migrate deploy` en prod, zéro downtime, rollback par `DROP COLUMN`.
 
-### 7.3 Module de décision (nouveau : `backend/src/utils/access.ts`)
+### 7.3 Module de décision (livré dans `backend/src/services/access.service.ts`)
 ```ts
 export type PremiumLevel = 'NONE' | 'LAUNCH' | 'PAID';
 

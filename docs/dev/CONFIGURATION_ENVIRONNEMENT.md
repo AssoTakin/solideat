@@ -48,8 +48,9 @@ postgresql://[user]:[password]@[host]:[port]/[database]
 | `REDIS_URL` | URL de connexion Redis | `redis://host:6379` | Plateforme de déploiement |
 
 **Options Redis** :
-- **Upstash** (recommandé) : Serverless, gratuit pour débuter
-- **Railway Redis** : Simple, intégré
+- **Railway Redis** (choix de production) : service Key Value dans le même projet que le backend, `REDIS_URL=${{Redis.REDIS_URL}}` — la valeur reste interne, aucun secret à recopier
+- **Upstash** : Serverless, utile pour un environnement de test
+> État de production vérifié le 2026-12-23 : service Redis Railway actif, `GET /health` renvoie `redis: connected`. Sans `REDIS_URL`, le client retombe sur `redis://localhost:6379` et le cache passe en mémoire par instance (codes de vérification et anti-brute-force non partagés).
 - **AWS ElastiCache** : Scalable
 - **Google Cloud Memorystore** : Intégration GCP
 - **Redis Cloud** : Gestionné, gratuit pour débuter

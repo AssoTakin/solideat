@@ -4,6 +4,32 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-24] — Notifications push : chaîne testée pour de vrai, corps des messages réparé
+
+Test de bout en bout monté en local (PostgreSQL jetable, backend + front réels, paire VAPID de test, Chromium) pour répondre à la question « as-tu déjà testé les notifications ? ». Un abonnement FCM réel a été créé dans le navigateur, enregistré par `POST /api/push/subscribe`, puis une notification déclenchée par `notificationService.sendNotification()` — le chemin de code utilisé par les réservations, les messages et les jobs.
+
+### Corrigé
+- **Toutes les notifications push partaient avec un corps vide.** `backend/src/services/push-notification.service.ts` envoie `{ title, body, … }` mais `frontend/public/sw.js` ne lisait que `message` : `body` valait `''` à l'affichage. Preuve avant/après sur la notification réellement reçue par le service worker : `body: ""` → `body: "Corps reçu : la correction du service worker est active."`. Le défaut touchait **toutes** les notifications (réservation, message, avis, sanction, abonnement) et n'émettait aucune erreur.
+- **`sw.js` accepte les deux noms** (`body`, puis `message` pour les charges héritées) et le texte brut d'un push sans JSON alimente désormais `body` au lieu de `message`.
+- **Les notifications ne s'écrasent plus entre elles** : `tag` était `link || 'solideat-notification'`, donc deux notifications visant la même page (ou sans lien) se remplaçaient. Le tag dérive maintenant de l'identifiant métier (`data.id | mealId | reservationId | messageId`) avant le lien.
+- **« Notifications push activées ✅ » alors que le serveur n'avait aucune ligne `PushSubscription`.** L'écran d'état se fondait sur l'abonnement du navigateur seul : un `POST /api/push/subscribe` refusé (jeton expiré, abonnement créé sur un autre compte, base purgée) laissait l'utilisateur croire que tout était actif. `PushSettings.tsx` resynchronise désormais l'abonnement local auprès du serveur au chargement (`/push/subscribe` est idempotent) et retombe sur le bouton « Activer » si le serveur ne le reconnaît pas.
+
+### Ajouté
+- `frontend/src/__tests__/service-worker-push.test.ts` : charge le `sw.js` réel dans un `self` simulé et vérifie l'appel à `showNotification` (charge `body`, charge héritée `message`, push texte, tag distinct par réservation). Aucun test n'exerçait jusqu'ici le service worker.
+- `tests/unit/PushSettings.test.tsx` : cas « abonnement local resynchronisé » et « serveur qui refuse → l'écran revient à Activer ».
+- Suite frontend **15/15** (6 fichiers), `npm run build` OK (`assets/index-DB9VmOVx.js`).
+
+### Vérifié en conditions réelles (harnais local, 2026-12-24)
+- `POST /api/auth/login` → jeton ; `POST /api/push/subscribe` → **200** `Abonnement push enregistré avec succès`, ligne `PushSubscription` en base (endpoint `https://fcm.googleapis.com/preprod/…`).
+- `notificationService.sendNotification()` → ligne `Notification` créée **et** notification affichée par le service worker (titre + corps + `data.link`).
+- **Purge des abonnements morts observée** : après désinscription du service worker dans le navigateur, l'envoi suivant a renvoyé un 404 FCM et le backend a supprimé la ligne (`DELETE FROM "PushSubscription"`) — le nettoyage 404/410 fonctionne.
+- **Limite assumée** : la paire VAPID de production n'est pas accessible hors du conteneur Railway, donc la réception sur `solid-eat.com` n'a pas pu être rejouée avec la clé de prod. Ce qui est prouvé : le code de bout en bout (VAPID → FCM → service worker → affichage) et le défaut de corps vide qui affectait la production.
+
+### Documentation
+- `README.md` : contrat de charge entre `push-notification.service.ts` et `sw.js` (le champ lu par le service worker doit correspondre à celui envoyé), et renvoi vers le test de régression.
+- `docs/dev/ETAT_ACTUEL_PROJET.md` : maillon « réception réelle » requalifié — testé en local, non rejoué avec la paire de production.
+- `docs/dev/HARNAIS_TEST_PUSH.md` : procédure complète du harnais (base jetable, paire VAPID de test, `.env` non chargé par `npm run dev`, piège `VITE_USE_MOCK_DATA`, origine `localhost` imposée par le CORS, preuve via `getNotifications()`).
+
 ## [2026-12-23] — Cache Redis sain et notifications push réellement actives
 
 ### Corrigé
@@ -16,6 +42,14 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 - **`GET /health` expose l'état du cache** : `redis: connected | unavailable | timeout` (ping borné à 400 ms, sans effet sur le code HTTP — le cache reste optionnel par conception).
 - Tests : `services/__tests__/push-notification.vapid.test.ts` (clé publique relue dynamiquement, clés absentes ou invalides → aucun envoi, aucune exception). Suite backend **211/211**, `tsc --noEmit` sans erreur.
 - `README.md` : section « Cache Redis et notifications push (VAPID) » (variables, conséquence d'une `REDIS_URL` absente, règle « ne jamais régénérer la paire VAPID »), et correction de la ligne « Cache » (Railway Redis, plus Upstash).
+
+### Documentation
+Relue contre la production et corrigée (elle affirmait le contraire de la réalité sur deux points) :
+- `docs/dev/VARIABLES_RAILWAY.md` : `REDIS_URL` y était marquée « ✅ Upstash » alors qu'elle n'existait pas — cause directe du diagnostic raté. Section remplacée par le service Railway et sa référence `${{Redis.REDIS_URL}}`, lignes `UPSTASH_*` marquées comme non utilisées, nouvelle section VAPID (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, règle de non-régénération).
+- `docs/dev/ETAT_ACTUEL_PROJET.md` : date, commit prod (`1abcd60`), tests (33 suites / 211), état Redis/push, section « Notifications push » passée de « à valider en prod » à corrigé, prochaines actions réordonnées sur le seul maillon non testé (réception réelle d'une notification).
+- `docs/dev/STATUT_DEPLOIEMENT.md` : déploiement de référence et ligne `REDIS_URL` mises à jour.
+- `docs/archi/ARCHITECTURE_TECHNIQUE.md` : mentions « Upstash » remplacées par le service Redis Railway dans les sections d'hébergement et de coûts.
+- Entrée plus ancienne du présent journal : le diagnostic « cache Upstash injoignable » y est conservé tel qu'il avait été écrit, avec renvoi vers la cause réelle.
 
 ## [2026-12-23] — solid-eat.fr : connexion réparée (liste blanche CORS)
 
@@ -49,7 +83,7 @@ L'historique antérieur à cette date n'est pas reconstitué : il reste consulta
 - Vérifications post-déploiement : `https://solid-eat.com` **200**, bundle `index-D5qFwFmJ.js` contenant « Inclus pendant le lancement », « Sans pourboire », « Membre Fondateur » ; `https://api.solid-eat.com/health` **200** `database: connected` ; `GET /api/meals` **200** `total: 0` ; `POST /api/auth/login` (compte inexistant) **401** et non 500 → colonnes présentes.
 
 ### Constaté (préexistant, non bloquant)
-- Le journal Railway répète `[Redis] connection error:` — le cache Upstash est injoignable depuis le conteneur ; l'application fonctionne sans (cache dégradé). À traiter séparément.
+- Le journal Railway répète `[Redis] connection error:` — le cache Upstash est injoignable depuis le conteneur ; l'application fonctionne sans (cache dégradé). À traiter séparément. *(Diagnostic corrigé le 2026-12-23 : il n'y avait aucun Upstash en jeu — `REDIS_URL` n'était simplement pas configurée. Voir l'entrée « Cache Redis sain et notifications push réellement actives ».)*
 - `⚠️ Clés VAPID non configurées` — notifications push réelles inactives en production.
 - Origine de préversion Vercel refusée par CORS sur `/api` : les URL `*.vercel.app` de préversion ne sont pas dans la liste blanche (attendu, ne concerne pas le domaine public).
 

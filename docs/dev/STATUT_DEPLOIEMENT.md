@@ -1,6 +1,6 @@
 # 📊 STATUT DU DÉPLOIEMENT - SOLID'EAT
 
-**Date** : 4 août 2026  
+**Date** : 4 août 2026 — **revu le 2026-12-23** (voir `ETAT_ACTUEL_PROJET.md` pour l'état courant)  
 **Domaine** : `solid-eat.com` / `solid-eat.fr`  
 **Statut global** : ✅ OPÉRATIONNEL EN PRODUCTION
 
@@ -24,7 +24,7 @@
 - [x] Builder : Dockerfile (`node:20-slim` + openssl)
 - [x] Build Command : `npm install --include=dev`, `npx prisma generate`, `npm run build`
 - [x] Start Command : `npx prisma migrate deploy && node dist/index.js`
-- [x] Dernier déploiement prod : `f0df2211...` SUCCESS
+- [x] Dernier déploiement prod : `1abcd60` SUCCESS (2026-12-23)
 
 ### Variables d'environnement (production)
 - [x] `NODE_ENV=production` ✅
@@ -42,7 +42,7 @@
 - [x] `RESEND_API_KEY=...` ✅
 - [x] `TWILIO_*` ✅
 - [x] `CLOUDINARY_*` ✅
-- [x] `REDIS_URL=...` ✅
+- [x] `REDIS_URL=${{Redis.REDIS_URL}}` ✅ (service Redis Railway, 2026-12-23 — voir `VARIABLES_RAILWAY.md`)
 - [x] `GOOGLE_MAPS_API_KEY=...` ✅
 
 ### Domaine

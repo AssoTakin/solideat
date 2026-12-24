@@ -15,7 +15,7 @@ SOLID'EAT connecte les cuisiniers amateurs qui ont préparé trop de repas avec 
 - **Backend** : Node.js 20 avec Express.js et TypeScript
 - **ORM** : Prisma
 - **Base de données** : Supabase PostgreSQL (ou PostgreSQL 15+ avec Prisma ORM)
-- **Cache/Queue** : Redis 7+ (Upstash recommandé)
+- **Cache/Queue** : Redis 7+ (en production : service **Railway Redis**, joint par URL interne)
 - **Stockage** : Cloudinary (images)
 - **Paiements** : Stripe (repas 5 € + commission 1 € + pourboire, Stripe Connect Express pour les cuisiniers)
 
@@ -77,7 +77,7 @@ solideat/
 
 - Node.js 18+ installé
 - PostgreSQL 15+ installé et configuré (ou Supabase)
-- Redis 7+ installé et configuré (ou Upstash)
+- Redis 7+ installé et configuré (ou service cloud ; en production : service Redis Railway)
 - Comptes API externes :
   - Google Maps API (géocodage)
   - SendGrid (emails)
@@ -151,7 +151,7 @@ Toute la documentation du projet se trouve dans le dossier `/docs` :
 ```bash
 # Backend unitaires
 cd backend
-npm test              # 124 tests unitaires
+npm test              # 211 tests unitaires (33 suites)
 
 # Backend E2E premium (clés Stripe test requises)
 cd backend
@@ -232,6 +232,7 @@ Voir `docs/dev/STATUT_DEPLOIEMENT.md` et `docs/dev/VARIABLES_RAILWAY.md` pour le
 - **`GET /health` sonde Redis** (ping borné à 400 ms) et renvoie `redis: connected | unavailable | timeout`. Le champ n'affecte pas le code HTTP : le cache est optionnel par conception, une panne Redis ne doit pas faire échouer la sonde de la plateforme.
 - **Les clés VAPID doivent être posées une fois en production et ne jamais être régénérées.** Un abonnement push est lié à la clé publique : changer la paire rend silencieusement muets tous les abonnements déjà enregistrés. C'est pourquoi le back **ne génère plus de paire en production** (il logue une erreur explicite si les variables manquent) ; la génération automatique dans `.env` reste réservée au développement.
 - Test de bout en bout du push : ouvrir la page « Notifications » du site sur un vrai appareil, accepter, puis déclencher une notification (nouvelle réservation ou message) — un abonnement accepté mais aucun message reçu signale une paire VAPID qui a changé ou un service worker absent.
+- **Contrat de charge entre le back et le service worker** : `POST /api/push/subscribe` enregistre l'abonnement ; le back envoie `{ title, body, icon, badge, data: { …, link } }` et `frontend/public/sw.js` affiche `body` (l'ancien nom `message` reste accepté). Toute nouvelle clé ajoutée côté `push-notification.service.ts` doit être lue par le service worker, sinon la notification s'affiche vide sans erreur : `frontend/src/__tests__/service-worker-push.test.ts` charge le `sw.js` réel et vérifie l'appel à `showNotification`.
 
 ### CORS et préversions Vercel
 

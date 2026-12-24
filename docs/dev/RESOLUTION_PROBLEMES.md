@@ -63,7 +63,9 @@ brew install redis
 brew services start redis
 ```
 
-#### Option B : Utiliser Upstash (cloud, gratuit)
+> **En production, Redis est un service Railway** du projet (`REDIS_URL=${{Redis.REDIS_URL}}`). Le symptôme `ECONNREFUSED 127.0.0.1:6379` signifie que `REDIS_URL` n'est pas injectée : le client utilise son repli local. Vérifier d'abord `curl https://api.solid-eat.com/health` → `redis: connected`.
+
+#### Option B : Utiliser un Redis cloud (Upstash, Railway, …)
 1. Créer un compte sur [Upstash](https://upstash.com/)
 2. Créer un nouveau database Redis
 3. Copier la connection string
