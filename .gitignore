@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
-package-lock.json
+# package-lock.json est VERSIONNÉ (builds reproductibles + cache npm en CI).
+# Ne jamais le réignorer : sans lui, `npm ci` et actions/setup-node échouent.
 yarn.lock
 pnpm-lock.yaml
 
