@@ -16,6 +16,7 @@ import { setupBonusExpirationJob } from './jobs/bonus.jobs';
 import { setupSubscriptionRenewalJob } from './jobs/subscription.jobs';
 import { setupLaunchGrantJob } from './jobs/launch.jobs';
 import { setupPayoutJob } from './jobs/payout.jobs';
+import { setupKycReminderJob } from './jobs/kyc.jobs';
 import { buildAllowedOrigins, buildCorsOptions } from './config/cors';
 import { setupSanctionCheckJob } from './jobs/sanction.jobs';
 import { setupSecurityAuditJob } from './jobs/security.jobs';
@@ -204,6 +205,7 @@ if (process.env.NODE_ENV !== 'test' && require.main === module) {
     setupSubscriptionRenewalJob();
     setupLaunchGrantJob();
     setupPayoutJob();
+    setupKycReminderJob();
     setupSanctionCheckJob();
     setupSecurityAuditJob();
   });

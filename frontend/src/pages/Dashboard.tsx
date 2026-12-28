@@ -86,6 +86,10 @@ export default function Dashboard() {
               ...currentUser,
               stripeConnectOnboardingComplete: connectStatusResponse.data.data.onboardingComplete,
               stripeConnectedAccountId: connectStatusResponse.data.data.accountId ?? currentUser.stripeConnectedAccountId,
+              paidMealsSoldBeforePayoutReady: connectStatusResponse.data.data.paidMealsSoldBeforePayoutReady,
+              paidMealsPayoutBlocked: connectStatusResponse.data.data.paidMealsPayoutBlocked,
+              paidMealsBeforeBlock: connectStatusResponse.data.data.paidMealsBeforeBlock,
+              paidMealsKycLimit: connectStatusResponse.data.data.paidMealsKycLimit,
             };
           }
           setUser(currentUser);
@@ -846,7 +850,40 @@ export default function Dashboard() {
 
             {/* Actions rapides */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {user?.stripeConnectedAccountId && !user?.stripeConnectOnboardingComplete && (
+              {user?.paidMealsPayoutBlocked ? (
+                <div
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    backgroundColor: colors.error + '15',
+                    border: `1px solid ${colors.error}40`,
+                    borderRadius: '12px',
+                    fontSize: '13px',
+                    color: colors.textPrimary,
+                    lineHeight: '1.5',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontWeight: 'bold', color: colors.error }}>
+                    <AlertTriangleIcon size={16} color={colors.error} /> Publication de repas payants bloquée
+                  </div>
+                  Vous avez vendu {user?.paidMealsSoldBeforePayoutReady ?? 3} repas sans finaliser votre vérification Stripe.
+                  Vos gains sont conservés par Stripe et vous seront versés dès la validation du compte.
+                  La mise en vente de nouveaux repas payants reprend automatiquement après validation.
+                  <Link
+                    to="/connect-vendeur"
+                    style={{
+                      display: 'inline-block',
+                      marginTop: '8px',
+                      color: colors.error,
+                      textDecoration: 'underline',
+                      fontWeight: 'bold',
+                      fontSize: '13px',
+                    }}
+                  >
+                    Finaliser ma vérification →
+                  </Link>
+                </div>
+              ) : user?.stripeConnectedAccountId && !user?.stripeConnectOnboardingComplete ? (
                 <div
                   style={{
                     width: '100%',
@@ -863,6 +900,15 @@ export default function Dashboard() {
                     <AlertTriangleIcon size={16} color={colors.warning} /> Finalisez votre inscription Stripe
                   </div>
                   Votre repas peut être mis en vente, mais vous ne pourrez pas être reversé avant d’avoir terminé la vérification KYC.
+                  {typeof user?.paidMealsBeforeBlock === 'number' && (
+                    <>
+                      {' '}
+                      <strong>
+                        Il vous reste {user.paidMealsBeforeBlock} repas payant{user.paidMealsBeforeBlock > 1 ? 's' : ''}
+                      </strong>{' '}
+                      avant blocage automatique de la mise en vente.
+                    </>
+                  )}
                   <Link
                     to="/connect-vendeur"
                     style={{
@@ -877,7 +923,7 @@ export default function Dashboard() {
                     Continuer l’onboarding →
                   </Link>
                 </div>
-              )}
+              ) : null}
               {!user?.stripeConnectedAccountId && (
                 <Link
                   to="/connect-vendeur"

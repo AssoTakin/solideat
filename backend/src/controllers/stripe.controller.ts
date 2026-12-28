@@ -5,7 +5,7 @@ import { SubscriptionType } from '@prisma/client';
 import { stripeService } from '../services/stripe.service';
 import { notificationService } from '../services/notification.service';
 import { emailService } from '../services/email.service';
-import { COMMISSION_CENTS } from '../services/access.service';
+import { COMMISSION_CENTS, getPaidMealsBeforeBlock, PAID_MEALS_KYC_LIMIT } from '../services/access.service';
 
 const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 if (!stripeWebhookSecret) {
@@ -347,9 +347,9 @@ export class StripeController {
         },
       });
 
-      const limit = 3;
+      const limit = PAID_MEALS_KYC_LIMIT;
       const soldCount = updatedUser.paidMealsSoldBeforePayoutReady;
-      const remainingCount = Math.max(0, limit - soldCount);
+      const remainingCount = getPaidMealsBeforeBlock(soldCount);
       const shouldBlock = soldCount >= limit;
 
       if (shouldBlock) {

@@ -1,6 +1,6 @@
 import { Prisma, MealStatus } from '@prisma/client';
 import prisma from '../config/database';
-import { computeCommissionCents, getEntitlements, isPremiumUser } from './access.service';
+import { computeCommissionCents, getEntitlements, isPremiumUser, PAID_MEALS_KYC_LIMIT } from './access.service';
 import { CreateMealDto, UpdateMealDto } from '../validators/meal.validator';
 import { geolocationService } from './geolocation.service';
 import { bonusDonorService } from './bonus-donor.service';
@@ -62,7 +62,7 @@ export class MealService {
 
       if (user.paidMealsPayoutBlocked) {
         throw new Error(
-          'Vous avez atteint la limite de 3 repas vendus sans finalisation de votre KYC Stripe. Finalisez votre compte vendeur dans votre tableau de bord pour continuer à vendre.'
+          `Vous avez atteint la limite de ${PAID_MEALS_KYC_LIMIT} repas vendus sans finalisation de votre KYC Stripe. Finalisez votre compte vendeur dans votre tableau de bord pour continuer à vendre.`
         );
       }
 

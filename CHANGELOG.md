@@ -4,6 +4,27 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-28] — Parcours KYC guidé : relances planifiées et compteur visible
+
+Deux trous constatés dans le parcours vendeur : les relances KYC ne partaient **qu'après une vente** (un cuisinier qui crée son compte Connect puis abandonne l'onboarding avant sa première vente ne recevait jamais rien — cas majoritaire au lancement), et le compteur du garde-fou n'était **jamais exposé** à l'interface (`grep paidMeals frontend/src` → 0 résultat), donc le blocage à 3 repas surgissait sans préavis.
+
+### Ajouté
+- **Job de relances KYC** (`backend/src/jobs/kyc.jobs.ts`, cron `15 4 * * *`) adossé au service `backend/src/services/kyc-reminder.service.ts` : cible les comptes Connect créés mais non prêts, envoie une relance à **J+3** puis un dernier rappel à **J+7**, par e-mail (`emailService.sendCookKycNudgeEmail`, nouvelle méthode distincte de l'e-mail post-vente) **et** notification in-app (`SYSTEM_MESSAGE`, lien `/connect-vendeur`).
+- **Nouvelle sonde `stripeService.getConnectedAccountReadiness(accountId)`** qui renvoie `true | false | null` : `null` quand Stripe est injoignable, pour ne jamais relancer un cuisinier déjà vérifié sur une erreur réseau (`isConnectedAccountReady` convertit toute erreur en `false`).
+- **Colonnes `User.stripeConnectAccountCreatedAt`** (ancre des relances) et **`User.kycReminderStage`** (0 = aucune relance, 1 = J+3 envoyée, 2 = J+7 envoyée), migration `20261228120000_kyc_reminders`. L'idempotence est portée par le palier : un e-mail déjà parti pour un palier n'est jamais réémis.
+- **Compteur exposé** : `GET /api/users/me/connect-status` et `GET /api/users/me` renvoient `paidMealsSoldBeforePayoutReady`, `paidMealsPayoutBlocked`, `paidMealsBeforeBlock` et `paidMealsKycLimit`.
+- `backend/src/services/__tests__/kyc-reminder.service.test.ts` : 10 cas (paliers J+3/J+7, aucune double relance, resynchronisation sur compte en fait prêt, Stripe injoignable → silence, échec SMTP → palier non marqué, compte trop récent → silence). Suite backend **221/221**.
+
+### Modifié
+- **Seuil centralisé** : `PAID_MEALS_KYC_LIMIT = 3` et `getPaidMealsBeforeBlock()` dans `access.service.ts`. `stripe.controller.ts` (`limit = 3` codé en dur) et `meal.service.ts` (message « limite de 3 repas ») les utilisent désormais — une seule valeur à changer le jour où le seuil bouge. Le seuil reste **3**, décision produit inchangée.
+- **Tableau de bord** (`Dashboard.tsx`) : la bannière d'onboarding affiche « Il vous reste N repas payants avant blocage automatique », et une bannière rouge distincte apparaît quand la publication est effectivement bloquée (`paidMealsPayoutBlocked`), avec l'explication que les gains restent chez Stripe jusqu'à validation.
+- **Création de repas** (`CreateMeal.tsx`) : le type `connectStatus` couvre les nouveaux champs et l'encart KYC bascule en rouge avec le décompte restant quand le blocage est actif.
+- `createConnectAccount` horodate désormais la création du compte Connect — la date d'inscription à la plateforme ne sert plus d'ancre approximative.
+
+### Non fait / limites
+- Le webhook `account.updated` reste la voie normale de mise à jour ; le job ne fait que du rattrapage quotidien.
+- Aucune relance n'est envoyée avant J+3, volontairement : l'e-mail de bienvenue et l'écran d'onboarding couvrent les premières 72 heures.
+
 ## [2026-12-24] — Notifications push : chaîne testée pour de vrai, corps des messages réparé
 
 Test de bout en bout monté en local (PostgreSQL jetable, backend + front réels, paire VAPID de test, Chromium) pour répondre à la question « as-tu déjà testé les notifications ? ». Un abonnement FCM réel a été créé dans le navigateur, enregistré par `POST /api/push/subscribe`, puis une notification déclenchée par `notificationService.sendNotification()` — le chemin de code utilisé par les réservations, les messages et les jobs.
