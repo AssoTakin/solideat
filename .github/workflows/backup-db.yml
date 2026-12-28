@@ -1,0 +1,31 @@
+name: Sauvegarde base
+
+on:
+  schedule:
+    - cron: '0 3 * * 0' # dimanche 03:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    name: pg_dump chiffré
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dump + chiffrement
+        env:
+          DIRECT_URL: ${{ secrets.SUPABASE_DIRECT_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: bash scripts/backup-db.sh "$RUNNER_TEMP/backups"
+      - name: Empreinte
+        run: ls -l "$RUNNER_TEMP/backups" && cat "$RUNNER_TEMP"/backups/*.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solid-eat-db-${{ github.run_id }}
+          path: ${{ runner.temp }}/backups/*
+          retention-days: 90
+          if-no-files-found: error

@@ -8,7 +8,7 @@ import { getEntitlements } from './access.service';
 // générée au démarrage (dev) ou injectée tardivement (Railway) doit être prise
 // en compte, sinon le serveur signe avec une clé que le navigateur ne connaît
 // pas et les abonnements existants deviennent silencieusement morts.
-const DEFAULT_VAPID_SUBJECT = 'mailto:contact@solideat.fr';
+const DEFAULT_VAPID_SUBJECT = 'mailto:contact@solid-eat.com';
 
 function vapidConfig() {
   return {
