@@ -26,6 +26,14 @@ function LegalLayout({ title, intro, sections }: { title: string; intro: string;
     <div style={{ minHeight: '100vh', backgroundColor: colors.backgroundLight }}>
       <Navigation />
       <main style={{ ...getMainContentStyle(), paddingBottom: getPagePaddingBottom() }}>
+        <div style={{ maxWidth: '820px', margin: '0 auto 12px', display: 'flex', gap: '16px', alignItems: 'center' }}>
+          <Link to="/" style={{ color: colors.primary, fontWeight: 'bold', fontSize: '14px', textDecoration: 'none' }}>
+            ← Accueil
+          </Link>
+          <Link to="/help" style={{ color: colors.textSecondary, fontSize: '14px', textDecoration: 'none' }}>
+            Aide
+          </Link>
+        </div>
         <div
           style={{
             maxWidth: '820px',
