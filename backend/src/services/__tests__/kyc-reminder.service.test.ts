@@ -29,6 +29,7 @@ import {
   sendPendingKycReminders,
   KYC_NUDGE_FIRST_DELAY_DAYS,
   KYC_NUDGE_LAST_DELAY_DAYS,
+  KYC_NUDGE_MAX_AGE_DAYS,
 } from '../kyc-reminder.service';
 
 const prismaMock = prisma as any;
@@ -80,6 +81,11 @@ describe('getDueReminderStage', () => {
   it('n envoie jamais deux fois le même palier', () => {
     expect(getDueReminderStage(4, 1)).toBe(0);
     expect(getDueReminderStage(20, 2)).toBe(0);
+  });
+
+  it('abandonne les comptes plus vieux que KYC_NUDGE_MAX_AGE_DAYS', () => {
+    expect(getDueReminderStage(KYC_NUDGE_MAX_AGE_DAYS + 1, 0)).toBe(0);
+    expect(getDueReminderStage(KYC_NUDGE_MAX_AGE_DAYS, 0)).toBe(2);
   });
 });
 

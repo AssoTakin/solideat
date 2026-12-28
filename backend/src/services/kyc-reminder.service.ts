@@ -15,11 +15,18 @@ import { PAID_MEALS_KYC_LIMIT } from './access.service';
  * Ce service n'envoie jamais de relance :
  *  - à un cuisinier dont le compte est déjà prêt (on resynchronise la base) ;
  *  - quand l'état Stripe est inconnu (API indisponible) ;
- *  - au-delà du palier 2, ni deux fois pour le même palier (`kycReminderStage`).
+ *  - au-delà du palier 2, ni deux fois pour le même palier (`kycReminderStage`) ;
+ *  - à un compte de plus de `KYC_NUDGE_MAX_AGE_DAYS` jours : abandonné.
  */
 
 export const KYC_NUDGE_FIRST_DELAY_DAYS = 3;
 export const KYC_NUDGE_LAST_DELAY_DAYS = 7;
+/**
+ * Au-delà de ce délai, le compte est considéré comme abandonné : relancer
+ * n'apporte plus de conversion et abîme la réputation d'expéditeur (adresses
+ * mortes, bounces). Les comptes concernés sont comptés en `skipped`.
+ */
+export const KYC_NUDGE_MAX_AGE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BATCH_SIZE = 200;
 
@@ -37,6 +44,7 @@ export interface KycRemindersResult {
  * palier déjà envoyé. Retourne 0 si aucune relance n'est due.
  */
 export function getDueReminderStage(ageDays: number, currentStage: number): 0 | 1 | 2 {
+  if (ageDays > KYC_NUDGE_MAX_AGE_DAYS) return 0;
   const due: 0 | 1 | 2 =
     ageDays >= KYC_NUDGE_LAST_DELAY_DAYS ? 2 : ageDays >= KYC_NUDGE_FIRST_DELAY_DAYS ? 1 : 0;
   return due > currentStage ? due : 0;
