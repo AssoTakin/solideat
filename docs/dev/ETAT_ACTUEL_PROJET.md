@@ -1,8 +1,8 @@
 # ÉTAT ACTUEL DU PROJET SOLID'EAT
 
-**Dernière mise à jour** : 2026-12-24  
+**Dernière mise à jour** : 2026-12-28  
 **Agent** : SolidProjectBot  
-**Statut** : Backend + Frontend compilent. API et site en ligne. Cache Redis et notifications push vérifiés en production le 2026-12-23 ; chaîne push exercée de bout en bout en local puis correction du corps vide **déployée en production** le 2026-12-24 (merge `c61a0ea` → `main`, `sw.js` corrigé servi par Vercel).
+**Statut** : Backend + Frontend compilent. API et site en ligne. Cache Redis et notifications push vérifiés en production le 2026-12-23 ; chaîne push exercée de bout en bout en local puis correction du corps vide **déployée en production** le 2026-12-24 (merge `c61a0ea` → `main`, `sw.js` corrigé servi par Vercel). Parcours KYC guidé (relances J+3/J+7, compteur de repas, plafond d'abandon) **déployé en production** le 2026-12-28 (merge `1493e7c` → `main`, backend Railway `ae871444` sur `1493e7c`, front `index-CE_ySEFb.js`).
 
 ---
 
@@ -96,8 +96,7 @@ Tables créées : `User`, `Meal`, `Reservation`, `Review`, `Message`, `Badge`, `
 ### 5. Build / déploiement
 
 - Backend et frontend compilent ; `npx tsc --noEmit` propre.
-- Migrations Prisma appliquées en production (dernière **vérifiée en prod** : `20261223120000_launch_grant_founder_tip`).
-- Migration `20261228120000_kyc_reminders` (relances KYC : `stripeConnectAccountCreatedAt`, `kycReminderStage`) présente dans le dépôt sur `dev/local-work`, **pas encore déployée** ; `start` l'appliquera via `npx prisma migrate deploy`.
+- Migrations Prisma appliquées en production : **13**, toutes à jour (dernière appliquée : `20261228120000_kyc_reminders`, 2026-12-28).
 - Déploiement : `start` exécute `npx prisma migrate deploy`, jamais `migrate dev`.
 
 ---
