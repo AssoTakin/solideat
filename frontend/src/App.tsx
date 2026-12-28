@@ -25,6 +25,7 @@ import CreateMeal from './pages/CreateMeal';
 import EditMeal from './pages/EditMeal';
 import Notifications from './pages/Notifications';
 import Help from './pages/Help';
+import { MentionsLegales, CGU, Confidentialite } from './pages/Legal';
 import Diagnostic from './pages/Diagnostic';
 import SellerConnect from './pages/SellerConnect';
 import PushSettings from './pages/PushSettings';
@@ -67,6 +68,9 @@ function App() {
         <Route path="/push-settings" element={<PushSettings />} />
         <Route path="/premium" element={<PremiumDashboard />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/mentions-legales" element={<MentionsLegales />} />
+        <Route path="/cgu" element={<CGU />} />
+        <Route path="/confidentialite" element={<Confidentialite />} />
         <Route path="/diagnostic" element={<Diagnostic />} />
       </Routes>
     </div>

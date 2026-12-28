@@ -7,7 +7,7 @@ export class EmailService {
   private fromEmail: string;
 
   constructor() {
-    this.fromEmail = process.env.EMAIL_FROM || 'noreply@solideat.fr';
+    this.fromEmail = process.env.EMAIL_FROM || 'noreply@solid-eat.com';
 
     const host = process.env.SMTP_HOST;
     const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587;

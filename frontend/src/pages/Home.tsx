@@ -5,6 +5,7 @@ import api from '../services/api';
 import { mealService, Meal } from '../services/meal.service';
 import { bonusDonorService } from '../services/bonus-donor.service';
 import Navigation from '../components/Navigation';
+import LegalFooter from '../components/LegalFooter';
 import { USE_MOCK_DATA, mockSaveThemMeals, mockUsers } from '../data/mockData';
 import { getPagePaddingBottom, getMainContentStyle } from '../utils/layout';
 import {
@@ -1216,6 +1217,8 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <LegalFooter />
     </div>
   );
 }

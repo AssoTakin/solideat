@@ -362,7 +362,7 @@ export default function Help() {
                   Email direct
                 </p>
                 <p style={{ fontSize: '14px', color: colors.primary }}>
-                  support@solideat.fr
+                  contact@solid-eat.com
                 </p>
               </div>
             </div>

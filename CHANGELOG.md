@@ -4,6 +4,28 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-28] — Exploitabilité : adresses d'envoi, CI, sauvegarde prouvée, pages légales
+
+Quatre manques bloquants pour un lancement public, traités dans la même journée que le parcours KYC.
+
+### Ajouté
+- **Pages légales** : `/mentions-legales`, `/cgu` (CGU/CGV) et `/confidentialite` (`frontend/src/pages/Legal.tsx`), avec pied de page `frontend/src/components/LegalFooter.tsx` sur l'accueil et lien d'inscription repointé de `/help` vers `/cgu`. Les informations d'entité sont centralisées dans `frontend/src/config/legal.ts` ; tant qu'un champ obligatoire est vide, chaque page affiche un bandeau « document en cours de finalisation ». Contenu RGPD complet (bases légales, sous-traitants, transferts hors UE, durées, droits, CNIL) et CGV alignées sur le code réel : frais de service 1 € offerts sur les 10 premiers repas servis, pourboire 0–3 €, annulation jusqu'à 7 h avant retrait, KYC Connect conditionnant le reversement.
+- **Intégration continue** : `.github/workflows/ci.yml`, deux jobs (backend `prisma generate` + `tsc` + `jest` ; frontend `tsc` + `vitest` + `vite build`) sur PR, push `main`/`dev/local-work` et `workflow_dispatch`, avec `concurrency` annulant les exécutions obsolètes.
+- **Sauvegarde** : `scripts/backup-db.sh` (dump `-Fc` via `postgres:17`, vérification `pg_restore -l`, chiffrement AES256 GPG, SHA-256) et `scripts/restore-db.sh` (restauration dans une base de contrôle + compteurs). Workflow `.github/workflows/backup-db.yml` hebdomadaire (dimanche 03:00 UTC) publiant un artefact chiffré de 90 jours.
+
+### Corrigé
+- **Adresses d'envoi sur un domaine sans DNS** : `backend/src/services/email.service.ts` retombait sur `noreply@solideat.fr`, domaine **sans aucune zone DNS** — tout e-mail transactionnel partait en échec silencieux. Défaut remplacé par `noreply@solid-eat.com`. Même correction de cohérence sur `push-notification.service.ts` (`contact@solid-eat.com`) et l'adresse de support de `frontend/src/pages/Help.tsx`.
+
+### Vérifié
+- Sauvegarde **prouvée par restauration réelle** : dump de 569 530 octets, 514 objets, restauration dans `postgres:17` → 24 `User`, 10 `Meal`, 6 `Reservation`, 13 `_prisma_migrations`, identiques à la production. Les seules erreurs (`vault.secrets`) sont des schémas internes à Supabase, sans impact applicatif.
+- Suite complète avant commit : backend `tsc` 0 erreur + jest **222/222**, frontend `tsc` 0 erreur + vitest **15/15** + `vite build` OK.
+
+### Connu (non corrigé)
+- **Aucun endpoint de remboursement Stripe** : une réservation payée puis annulée n'est remboursable que manuellement depuis le dashboard Stripe. Les CGV orientent vers le support en attendant l'automatisation.
+- **Aucune suppression de compte en libre-service** : la demande passe par e-mail (documenté dans les CGV) faute d'endpoint.
+- **Sauvegarde non hors site** : l'artefact GitHub expire à 90 jours ; il manque un bucket objet de destination.
+- Champs d'entité légale (raison sociale, SIRET, siège, directeur de publication, médiateur) à renseigner pour retirer le bandeau d'avertissement des pages légales.
+
 ## [2026-12-28] — Parcours KYC guidé : relances planifiées et compteur visible
 
 Deux trous constatés dans le parcours vendeur : les relances KYC ne partaient **qu'après une vente** (un cuisinier qui crée son compte Connect puis abandonne l'onboarding avant sa première vente ne recevait jamais rien — cas majoritaire au lancement), et le compteur du garde-fou n'était **jamais exposé** à l'interface (`grep paidMeals frontend/src` → 0 résultat), donc le blocage à 3 repas surgissait sans préavis.

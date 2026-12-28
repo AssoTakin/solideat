@@ -573,7 +573,7 @@ export default function Register() {
               />
               <span style={{ fontSize: '14px', color: colors.textPrimary }}>
                 J'accepte les{' '}
-                <Link to="/help" style={{ color: colors.primary, textDecoration: 'none', fontWeight: 'bold' }}>
+                <Link to="/cgu" style={{ color: colors.primary, textDecoration: 'none', fontWeight: 'bold' }}>
                   Conditions Générales d'Utilisation
                 </Link>{' '}
                 *

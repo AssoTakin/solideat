@@ -198,6 +198,19 @@ npm run test:e2e      # Tests E2E (Playwright)
 
 - **Règle** : ne jamais push directement sur `main`. Pousser sur `dev/local-work`, puis merger dans `main` via une PR ou un merge `--no-ff` avec validation.
 
+## ✅ Intégration continue
+
+`.github/workflows/ci.yml` s'exécute sur chaque pull request, sur push vers `main` et `dev/local-work`, et manuellement (`workflow_dispatch`). Deux jobs indépendants, Node 20 et cache npm :
+
+| Job | Étapes |
+|---|---|
+| `backend` | `npm ci` → `prisma generate` → `tsc --noEmit` → `jest --forceExit --ci` |
+| `frontend` | `npm ci` → `tsc --noEmit` → `vitest run` → `vite build` |
+
+- `concurrency` avec `cancel-in-progress` : un push qui en remplace un autre annule la CI précédente au lieu de la laisser tourner.
+- `npm` ignore les scripts de build de `prisma` hors besoin ; `prisma generate` est lancé explicitement car le client n'est pas versionné.
+- Un job rouge n'est pas un détail de confort : c'est ce qui empêche un merge sans vérification. Le pousser sur `main` le rend bloquant sur la branche de production.
+
 ## 🚀 Déploiement
 
 ### Production
@@ -252,9 +265,47 @@ L'API n'accepte que les origines déclarées, plus les préversions Vercel du pr
 
 - **Les emails sont stockés et recherchés en minuscules, sans espaces.** `backoffice` et API normalisent la saisie (`src/utils/email.ts` → `normalizeEmail`) avant toute recherche : `Sam@Gmail.com` et `sam@gmail.com` désignent le même compte. Sans cette normalisation, une majuscule ou un espace de copier-coller produisait « Email ou mot de passe incorrect » sur un compte pourtant valide.
 - **Tous les liens des emails partent de la première origine de `FRONTEND_URL`** (`frontendBaseUrl`) : si la variable liste plusieurs origines pour le CORS (`https://solid-eat.com,https://solid-eat.fr`), l'interpoler telle quelle casserait le lien (`https://solid-eat.com,https://solid-eat.fr/auth/reset-password?…`). Le slash final est retiré.
+- **Le domaine des adresses d'envoi est `solid-eat.com`, jamais `solideat.fr`** : `solideat.fr` n'a aucune zone DNS (ni A, ni MX, ni TXT), donc toute adresse `@solideat.fr` est morte — les e-mails partent alors en 550 sans que l'application ne signale d'erreur. Les valeurs par défaut du code (`EMAIL_FROM`, `VAPID_SUBJECT`, adresse de support de la page Aide) pointent sur `solid-eat.com` / `contact@solid-eat.com`. En production, `EMAIL_FROM` doit être posé explicitement dans les variables Railway : sans lui, le code retombe sur son défaut.
 - **Les deux domaines du projet sont autorisés en dur.** `solid-eat.com` et `solid-eat.fr` servent le même bundle et la même API ; `PUBLIC_ORIGINS` (`backend/src/config/cors.ts`) les accepte avec et sans `www`, indépendamment de `FRONTEND_URL`. Sinon le `.fr` renvoie « Erreur lors de la connexion » alors que l'API répond correctement — symptôme trompeur qui fait croire à un problème de compte.
 - **Réinitialisation du mot de passe** : `POST /auth/forgot-password` répond toujours `200` (ne révèle pas l'existence du compte) et envoie un lien `https://solid-eat.com/auth/reset-password?token=…` valable **1 heure**. Si aucun email n'arrive, vérifier d'abord la graphie exacte de l'adresse — une adresse inconnue ne déclenche aucun envoi, silencieusement.
 - **La connexion ne dépend ni de Redis ni d'un service externe** : JWT signé à la volée, aucun jeton stocké côté serveur. Une panne Redis dégrade le cache, pas l'authentification.
+
+## 💾 Sauvegarde et restauration
+
+Deux scripts, éprouvés par une restauration réelle (pas seulement un `pg_dump` supposé bon).
+
+| Script | Rôle |
+|---|---|
+| `scripts/backup-db.sh` | `pg_dump -Fc` via l'image `postgres:17`, vérification `pg_restore -l`, chiffrement AES256 (GPG) si `BACKUP_PASSPHRASE` est fourni, empreinte SHA-256. |
+| `scripts/restore-db.sh` | Déchiffre puis restaure dans une base de contrôle et affiche les compteurs `User` / `Meal` / `_prisma_migrations`. |
+
+```bash
+# Sauvegarde chiffrée
+DIRECT_URL='postgresql://…:5432/postgres' BACKUP_PASSPHRASE='…' ./scripts/backup-db.sh ./backups
+
+# Contrôle : restauration dans une base jetable
+TARGET_DATABASE_URL='postgresql://postgres:…@127.0.0.1:5544/postgres' \
+BACKUP_PASSPHRASE='…' ./scripts/restore-db.sh ./backups/solid-eat-<horodatage>.dump.gpg
+```
+
+- **La version du client `pg_dump` doit être ≥ celle du serveur** (Supabase : PostgreSQL 17). Un binaire local en 16 produit `aborting because of server version mismatch` ; les scripts passent donc par Docker, jamais par le `pg_dump` du poste.
+- **L'URL doit pointer sur le port direct `5432`.** Le pooler `6543` (`pgbouncer=true`) ne supporte pas le protocole de `pg_dump` : les scripts refusent explicitement une URL en 6543.
+- **Restauration de référence (2026-12-28)** : dump de 569 530 octets, 514 objets, restauration dans `postgres:17` → 24 `User`, 10 `Meal`, 6 `Reservation`, 13 `_prisma_migrations`, identiques à la production. Les erreurs `relation "vault.secrets" does not exist` sont normales : ce sont des schémas internes à Supabase, absents d'un PostgreSQL standard, et sans effet sur les tables applicatives.
+- **Automatisation** : `.github/workflows/backup-db.yml` (dimanche 03:00 UTC, `workflow_dispatch` manuel) appelle `scripts/backup-db.sh` et publie le dump chiffré en artefact de workflow (conservation 90 jours). Deux secrets de dépôt sont requis : `SUPABASE_DIRECT_URL` (port 5432) et `BACKUP_PASSPHRASE`. **Sans eux le job échoue** — c'est volontaire, un job muet laisserait croire à une sauvegarde inexistante.
+- **Limite connue** : un artefact GitHub n'est pas un stockage hors site durable (90 jours, lié au dépôt). La cible suivante est un bucket objet (R2/B2/S3) + rétention longue, à ajouter quand un secret de destination existera.
+
+## ⚖️ Pages légales
+
+| Route | Contenu |
+|---|---|
+| `/mentions-legales` | Éditeur, hébergeurs, prestataire de paiement, propriété intellectuelle, médiation, signalement LCEN. |
+| `/cgu` | CGU/CGV : objet, obligations du cuisinier (hygiène, allergènes INCO), prix et frais, reversement Stripe Connect, annulation, avis, sanctions, droit applicable. |
+| `/confidentialite` | RGPD : données, bases légales, sous-traitants, transferts hors UE, durées, droits, cookies, sécurité. |
+
+- Les informations d'entité sont centralisées dans `frontend/src/config/legal.ts` : **tant qu'un champ obligatoire est vide, chaque page affiche un bandeau « document en cours de finalisation »**. Ne pas retirer ce garde-fou avant d'avoir renseigné raison sociale, forme juridique, SIRET/RCS, siège, directeur de publication et médiateur de la consommation.
+- Le pied de page (`components/LegalFooter.tsx`, présent sur l'accueil) et le lien « Conditions Générales d'Utilisation » de l'inscription pointent sur ces routes ; l'ancien onglet CGU de `/help` reste accessible mais n'est plus le point d'entrée.
+- Les règles rédigées sont celles **réellement appliquées par le code** : frais de service 1 € offerts sur les 10 premiers repas servis (`access.service.ts`), pourboire facultatif 0–3 €, annulation jusqu'à 7 h avant le retrait avec quotas. Un texte légal qui promet un comportement absent du code est un risque juridique, pas de la documentation.
+- **Écart fonctionnel à traiter** : il n'existe aucun endpoint de remboursement Stripe. Une réservation payée puis annulée n'est donc remboursable que manuellement depuis le dashboard Stripe — les pages légales l'assument en orientant vers le support, mais l'automatisation manque.
 
 ## 📄 Licence
 
