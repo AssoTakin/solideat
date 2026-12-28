@@ -5,7 +5,7 @@ import { dashboardService } from '../services/dashboard.service';
 import { quotaService } from '../services/quota.service';
 import { userService } from '../services/user.service';
 import { environmentalService } from '../services/environmental.service';
-import { getEntitlements, isPremiumUser } from '../services/access.service';
+import { getEntitlements, getPaidMealsBeforeBlock, PAID_MEALS_KYC_LIMIT, isPremiumUser } from '../services/access.service';
 import { frontendBaseUrl } from '../utils/email';
 
 export class UserController {
@@ -36,6 +36,8 @@ export class UserController {
           longitude: true,
           stripeConnectedAccountId: true,
           stripeConnectOnboardingComplete: true,
+          paidMealsSoldBeforePayoutReady: true,
+          paidMealsPayoutBlocked: true,
           subscriptionType: true,
           subscriptionStart: true,
           subscriptionEnd: true,
@@ -388,7 +390,14 @@ export class UserController {
         accountId = account.id;
         await prisma.user.update({
           where: { id: userId },
-          data: { stripeConnectedAccountId: accountId, stripeConnectOnboardingComplete: false },
+          data: {
+            stripeConnectedAccountId: accountId,
+            stripeConnectOnboardingComplete: false,
+            // Ancre des relances KYC (J+3 / J+7) : la date de création du compte,
+            // pas la date d'inscription à la plateforme.
+            stripeConnectAccountCreatedAt: new Date(),
+            kycReminderStage: 0,
+          },
         });
       }
 
@@ -426,6 +435,8 @@ export class UserController {
         select: {
           stripeConnectedAccountId: true,
           stripeConnectOnboardingComplete: true,
+          paidMealsSoldBeforePayoutReady: true,
+          paidMealsPayoutBlocked: true,
         },
       });
 
@@ -435,6 +446,8 @@ export class UserController {
       }
 
       let onboardingComplete = user.stripeConnectOnboardingComplete;
+      let soldCount = user.paidMealsSoldBeforePayoutReady;
+      let payoutBlocked = user.paidMealsPayoutBlocked;
       const accountId = user.stripeConnectedAccountId;
 
       // Resync live avec Stripe si un compte est lié.
@@ -454,6 +467,10 @@ export class UserController {
                 paidMealsSoldBeforePayoutReady: isReady ? 0 : undefined,
               },
             });
+            if (isReady) {
+              soldCount = 0;
+              payoutBlocked = false;
+            }
           }
         } catch {
           // En cas d'erreur Stripe, on conserve la valeur Prisma.
@@ -465,6 +482,10 @@ export class UserController {
         data: {
           accountId,
           onboardingComplete,
+          paidMealsSoldBeforePayoutReady: soldCount,
+          paidMealsPayoutBlocked: payoutBlocked,
+          paidMealsBeforeBlock: getPaidMealsBeforeBlock(soldCount),
+          paidMealsKycLimit: PAID_MEALS_KYC_LIMIT,
         },
       });
     } catch (error: any) {

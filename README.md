@@ -1,6 +1,6 @@
 # SOLID'EAT - Plateforme de cuisine collaborative entre particuliers
 
-> Dernière mise à jour : 2026-12-23
+> Dernière mise à jour : 2026-12-28
 > Journal des changements : `CHANGELOG.md`
 
 **SOLID'EAT** est une plateforme qui permet aux particuliers de partager leurs repas cuisinés, de réduire le gaspillage alimentaire et de créer du lien social autour de la cuisine.
@@ -39,7 +39,8 @@ Le KYC n'est pas une étape de la plateforme : **chaque cuisinier a son propre c
 
 - Cuisinier vérifié → **destination charge** : sa part part sur son compte **au moment du paiement**.
 - Cuisinier non vérifié → le paiement est encaissé sur la plateforme, les fonds sont **mis en attente** sur la réservation (`payoutAmount`, `payoutPendingReason = kyc_incomplete`) et lui sont versés automatiquement dès que son compte devient capable de recevoir (webhook `account.updated`, plus un rattrapage quotidien à 03:30).
-- Garde-fou : au-delà de **3 repas payants vendus sans KYC**, la vente est bloquée, avec e-mail et rappel dans le tableau de bord.
+- Garde-fou : au-delà de **3 repas payants vendus sans KYC** (`PAID_MEALS_KYC_LIMIT` dans `backend/src/services/access.service.ts`), la vente est bloquée, avec e-mail et rappel dans le tableau de bord. Le compteur restant (`paidMealsBeforeBlock`) est renvoyé par `GET /api/users/me/connect-status` et par `GET /api/users/me`, et affiché dans le tableau de bord et l'écran de création de repas.
+- Relances automatiques : un job quotidien (`backend/src/jobs/kyc.jobs.ts`, 04:15) relance par e-mail **et** notification in-app les cuisiniers dont le compte Connect n'est pas prêt, à **J+3** puis **J+7** après la création du compte (`kycReminderStage`), y compris s'ils n'ont jamais vendu. Il resynchronise le statut auprès de Stripe avant chaque envoi et ne relance jamais un compte déjà vérifié, ni quand l'état Stripe est inconnu, ni un compte de plus de 30 jours (considéré comme abandonné).
 - Le reversement est **idempotent** (`payoutTransferId`) et utilise toujours le net réellement dû, pourboire compris.
 
 **Droits accordés à tous pendant l'offre de lancement**

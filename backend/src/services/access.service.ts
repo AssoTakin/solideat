@@ -23,6 +23,19 @@ export const FRANCHISE_MEALS = 10;
 /** Pourboire maximum proposé à l'acheteur, en centimes (3 €). */
 export const MAX_TIP_CENTS = 300;
 
+/**
+ * Nombre de repas payants qu'un cuisinier peut vendre avant d'avoir finalisé son
+ * KYC Stripe Connect. Au-delà, la publication de repas payants est bloquée.
+ * Source de vérité unique : le contrôleur Stripe, la publication de repas et
+ * l'interface lisent tous cette valeur, jamais un 3 codé en dur.
+ */
+export const PAID_MEALS_KYC_LIMIT = 3;
+
+/** Repas payants encore autorisés avant blocage (jamais négatif). */
+export function getPaidMealsBeforeBlock(soldCount: number): number {
+  return Math.max(0, PAID_MEALS_KYC_LIMIT - soldCount);
+}
+
 /** Durée de la gratuité premium : 6 mois, prolongeable une fois de 6 mois. */
 export const LAUNCH_GRANT_MONTHS = 6;
 export const LAUNCH_GRANT_EXTENSION_MONTHS = 6;

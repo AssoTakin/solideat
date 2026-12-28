@@ -394,6 +394,63 @@ export class EmailService {
 
     await this.sendMail(to, subject, html, text, true);
   }
+
+  /**
+   * Relance KYC planifiée pour un cuisinier qui a créé son compte Stripe Connect
+   * mais n'a jamais terminé l'onboarding (souvent avant même la première vente).
+   * Distincte de `sendCookKycReminderEmail`, qui part après une vente.
+   *
+   * @param stage 1 = relance à J+3, 2 = dernier rappel à J+7
+   */
+  async sendCookKycNudgeEmail(to: string, firstName: string, stage: 1 | 2): Promise<void> {
+    const onboardingUrl = `${frontendBaseUrl()}/connect-vendeur`;
+    const isLast = stage >= 2;
+
+    const subject = isLast
+      ? 'Dernier rappel : votre compte vendeur SOLID\'EAT attend votre vérification'
+      : 'Votre compte vendeur SOLID\'EAT n\'est pas encore actif';
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #2C3E50; max-width: 600px; margin: 0 auto; border: 1px solid #ECF0F1; border-radius: 8px; padding: 20px;">
+        <h1 style="color: #FF6B35; font-size: 24px; margin-top: 0;">SOLID'EAT</h1>
+        <h2 style="font-size: 18px; border-bottom: 2px solid #FF6B35; padding-bottom: 8px;">
+          ${isLast ? 'Votre vérification est incomplète' : 'Il reste une étape'}
+        </h2>
+        <p style="font-size: 16px;">Bonjour ${firstName},</p>
+        <p style="font-size: 16px;">
+          ${
+            isLast
+              ? 'Vous avez commencé votre inscription vendeur il y a une semaine, mais la vérification d\'identité (KYC) n\'est toujours pas terminée. Vos repas peuvent être publiés, mais <strong>les reversements restent bloqués chez Stripe</strong> tant que cette étape n\'est pas faite.'
+              : 'Vous avez commencé votre inscription vendeur, mais la vérification d\'identité (KYC) n\'est pas terminée. Ce n\'est pas bloquant pour publier vos repas, mais <strong>vous ne serez pas reversé</strong> avant la validation de votre compte.'
+          }
+        </p>
+        <p style="font-size: 16px;">
+          Rappel de la règle : sans vérification finalisée, vous pouvez vendre jusqu'à
+          <strong>3 repas payants</strong>. Au-delà, la publication de nouveaux repas payants est bloquée
+          jusqu'à ce que Stripe valide votre compte.
+        </p>
+        <p style="margin-top: 24px; text-align: center;">
+          <a href="${onboardingUrl}" style="background-color: #FF6B35; color: #FFFFFF; text-decoration: none; padding: 14px 24px; border-radius: 6px; font-weight: bold; display: inline-block;">
+            Finaliser ma vérification
+          </a>
+        </p>
+        <p style="font-size: 14px; color: #7F8C8D; margin-top: 24px;">
+          Prévoyez une pièce d'identité et votre IBAN. L'opération prend quelques minutes ;
+          la validation par Stripe peut demander quelques heures.
+        </p>
+        <hr style="border: none; border-top: 1px solid #ECF0F1; margin-top: 30px;" />
+        <p style="font-size: 12px; color: #7F8C8D; text-align: center; margin-bottom: 0;">
+          Vous recevez cet e-mail car un compte vendeur a été créé sur SOLID'EAT.
+        </p>
+      </div>
+    `;
+
+    const text = isLast
+      ? `Bonjour ${firstName}, votre vérification Stripe n'est pas terminée. Sans elle, vos reversements restent bloqués et vous ne pouvez pas vendre plus de 3 repas. Finalisez ici : ${onboardingUrl}`
+      : `Bonjour ${firstName}, il reste une étape pour activer vos reversements SOLID'EAT. Finalisez votre vérification Stripe : ${onboardingUrl}`;
+
+    await this.sendMail(to, subject, html, text, true);
+  }
 }
 
 export const emailService = new EmailService();

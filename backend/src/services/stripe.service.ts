@@ -340,6 +340,21 @@ export class StripeService {
   }
 
   /**
+   * État de readiness d'un compte Connect, avec distinction « inconnu ».
+   * Contrairement à `isConnectedAccountReady`, une erreur Stripe n'est pas
+   * convertie en `false` : indispensable avant d'envoyer une relance KYC, sous
+   * peine de relancer un cuisinier déjà vérifié quand l'API est indisponible.
+   */
+  async getConnectedAccountReadiness(accountId: string): Promise<boolean | null> {
+    try {
+      const account = await stripe.accounts.retrieve(accountId);
+      return account.capabilities?.transfers === 'active';
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Crée un lien d'onboarding Stripe Connect.
    */
   async createAccountLink(accountId: string, refreshUrl: string, returnUrl: string): Promise<Stripe.AccountLink> {

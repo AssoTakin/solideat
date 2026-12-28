@@ -49,6 +49,10 @@ model User {
   paidMealsSoldBeforePayoutReady Int @default(0)
   paidMealsPayoutBlocked Boolean @default(false)
 
+  // Relances KYC (compte Connect créé mais onboarding jamais terminé)
+  stripeConnectAccountCreatedAt DateTime? // date de création du compte Connect
+  kycReminderStage      Int       @default(0) // 0 = aucune relance, 1 = J+3 envoyée, 2 = J+7 envoyée
+
   // Offre de lancement 2027 (variante C) — cf. docs/pm/OFFRE_LANCEMENT_2027.md
   launchGrantUntil    DateTime? // fin de la gratuité premium ; null = date globale LAUNCH_GRANT_UNTIL
   launchGrantExtended Boolean   @default(false) // +6 mois accordés (>=1 repas publié sous 60 jours)

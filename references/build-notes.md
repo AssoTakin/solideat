@@ -4,7 +4,9 @@
 **Repo** : github.com/AssoTakin/solideat  
 **Branche active** : `dev/local-work`  
 **Branche production** : `main`  
-**Dernière mise à jour** : 2026-09-14
+**Dernière mise à jour** : 2026-12-28
+
+> ⚠️ Les sections datées ci-dessous sont **historiques**. Les chiffres (nombre de tests, bundle) et les écarts listés ont été corrigés depuis : voir `CHANGELOG.md` pour l'état courant. En particulier, les routes Stripe Connect existent (`createConnectAccount`, `getConnectStatus`, onboarding) et le garde-fou KYC de 3 repas payants est implémenté avec relances J+3/J+7.
 
 ---
 

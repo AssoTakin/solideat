@@ -2,7 +2,7 @@
 
 **Dernière mise à jour** : 2026-12-24  
 **Agent** : SolidProjectBot  
-**Statut** : Backend + Frontend compilent. API et site en ligne. Cache Redis et notifications push vérifiés en production le 2026-12-23 ; chaîne push exercée de bout en bout en local le 2026-12-24 (défaut de corps vide trouvé et corrigé, cf. `CHANGELOG.md`).
+**Statut** : Backend + Frontend compilent. API et site en ligne. Cache Redis et notifications push vérifiés en production le 2026-12-23 ; chaîne push exercée de bout en bout en local puis correction du corps vide **déployée en production** le 2026-12-24 (merge `c61a0ea` → `main`, `sw.js` corrigé servi par Vercel).
 
 ---
 
@@ -96,17 +96,18 @@ Tables créées : `User`, `Meal`, `Reservation`, `Review`, `Message`, `Badge`, `
 ### 5. Build / déploiement
 
 - Backend et frontend compilent ; `npx tsc --noEmit` propre.
-- Migrations Prisma appliquées en production (dernière : `20261223120000_launch_grant_founder_tip`).
+- Migrations Prisma appliquées en production (dernière **vérifiée en prod** : `20261223120000_launch_grant_founder_tip`).
+- Migration `20261228120000_kyc_reminders` (relances KYC : `stripeConnectAccountCreatedAt`, `kycReminderStage`) présente dans le dépôt sur `dev/local-work`, **pas encore déployée** ; `start` l'appliquera via `npx prisma migrate deploy`.
 - Déploiement : `start` exécute `npx prisma migrate deploy`, jamais `migrate dev`.
 
 ---
 
 ## 🎯 PROCHAINES ACTIONS RECOMMANDÉES
 
-1. **Mettre en production la correction du service worker** (`body` vide) : merge `dev/local-work` → `main`, puis réabonnement sur un appareil réel pour confirmer la réception avec la paire de prod.
+1. ~~Mettre en production la correction du service worker (`body` vide)~~ — **fait le 2026-12-24** : merge `c61a0ea` sur `main`, deploy Vercel, `sw.js` corrigé servi (`payload.body || payload.message`), nouveau bundle `index-BKM0yq22.js`. Reste : réabonnement sur un appareil réel pour confirmer la réception avec la paire de prod.
 2. **Purger les abonnements `PushSubscription` morts** (anciennes paires VAPID) — le backend les supprime automatiquement au premier envoi en 404/410.
 3. **Lancer un test E2E** inscription → création repas → réservation → paiement Stripe test.
-4. **Compléter le KYC Stripe Connect** (`acct_1UFfg6EGDGcAZc9q`) avant les premiers reversements.
+4. **KYC Stripe Connect** — le KYC est **par cuisinier** (son propre compte Express), il n'y a pas de vérification globale de la plateforme à passer. Le garde-fou de 3 repas payants est en place (`PAID_MEALS_KYC_LIMIT`), le compteur restant est exposé à l'interface, et les relances J+3/J+7 sont automatisées (`backend/src/jobs/kyc.jobs.ts`). Reste à vérifier, avec une clé Stripe restreinte en lecture : l'état réel des comptes Connect existants (`details_submitted`, `charges_enabled`, `payouts_enabled`, `requirements.currently_due`).
 
 ---
 

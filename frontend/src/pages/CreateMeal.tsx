@@ -126,7 +126,14 @@ export default function CreateMeal() {
   const [error, setError] = useState<string | null>(null);
   const [userSubscription, setUserSubscription] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
-  const [connectStatus, setConnectStatus] = useState<{ accountId: string | null; onboardingComplete: boolean } | null>(null);
+  const [connectStatus, setConnectStatus] = useState<{
+    accountId: string | null;
+    onboardingComplete: boolean;
+    paidMealsSoldBeforePayoutReady?: number;
+    paidMealsPayoutBlocked?: boolean;
+    paidMealsBeforeBlock?: number;
+    paidMealsKycLimit?: number;
+  } | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
@@ -1531,17 +1538,34 @@ export default function CreateMeal() {
                         style={{
                           marginTop: '12px',
                           padding: '10px 12px',
-                          backgroundColor: colors.warning + '15',
-                          border: `1px solid ${colors.warning}40`,
+                          backgroundColor: (connectStatus.paidMealsPayoutBlocked ? colors.error : colors.warning) + '15',
+                          border: `1px solid ${(connectStatus.paidMealsPayoutBlocked ? colors.error : colors.warning)}40`,
                           borderRadius: '8px',
                           fontSize: '12px',
-                          color: colors.warning,
+                          color: connectStatus.paidMealsPayoutBlocked ? colors.error : colors.warning,
                           lineHeight: '1.5',
                         }}
                       >
-                        <strong>⚠️ Finalisez votre inscription Stripe</strong> pour recevoir automatiquement vos reversements.{' '}
-                        <Link to="/connect-vendeur" style={{ color: colors.warning, textDecoration: 'underline', fontWeight: 'bold' }}>
-                          Continuer l’onboarding →
+                        {connectStatus.paidMealsPayoutBlocked ? (
+                          <>
+                            <strong>⚠️ Publication de repas payants bloquée</strong> — vous avez vendu{' '}
+                            {connectStatus.paidMealsSoldBeforePayoutReady ?? 3} repas sans finaliser votre vérification Stripe.
+                            Vos gains restent chez Stripe et vous seront versés dès la validation.{' '}
+                          </>
+                        ) : (
+                          <>
+                            <strong>⚠️ Finalisez votre inscription Stripe</strong> pour recevoir automatiquement vos reversements.
+                            {typeof connectStatus.paidMealsBeforeBlock === 'number' && (
+                              <>
+                                {' '}
+                                Il vous reste <strong>{connectStatus.paidMealsBeforeBlock}</strong> repas payant
+                                {connectStatus.paidMealsBeforeBlock > 1 ? 's' : ''} avant blocage automatique.{' '}
+                              </>
+                            )}
+                          </>
+                        )}
+                        <Link to="/connect-vendeur" style={{ color: 'inherit', textDecoration: 'underline', fontWeight: 'bold' }}>
+                          {connectStatus.paidMealsPayoutBlocked ? 'Finaliser ma vérification →' : 'Continuer l’onboarding →'}
                         </Link>
                       </div>
                     )}
