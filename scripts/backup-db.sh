@@ -70,6 +70,9 @@ else
   echo "ATTENTION : BACKUP_PASSPHRASE absent — dump non chiffré."
 fi
 
-sha256sum "$FINAL" >"$FINAL.sha256"
+# Somme de contrôle écrite en chemin RELATIF : un .sha256 avec le chemin
+# absolu du runner devient invérifiable après téléchargement de l'artefact
+# (`sha256sum -c` échoue sur « No such file or directory »).
+( cd "$OUTDIR" && sha256sum "$(basename "$FINAL")" > "$(basename "$FINAL").sha256" )
 echo "sha256    : $(cut -d' ' -f1 "$FINAL.sha256")"
 echo "OK        : $FINAL"
