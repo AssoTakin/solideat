@@ -4,6 +4,27 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Dat
 
 L'historique antérieur à cette date n'est pas reconstitué : il reste consultable via `git log` et les documents de `docs/dev/`.
 
+## [2026-12-30] — Entité éditeur : l'association TAKA INSIDE, et un siège que SIRENE n'a pas suivi
+
+**Question traitée** : la plateforme est branchée sur le compte Stripe de TAKA INSIDE (association loi 1901) et aucune autre structure n'existe au lancement. Faut-il créer une société avant d'ouvrir ?
+
+**Réponse retenue** : non. On lance sous TAKA INSIDE, l'entité est renseignée dans les pages légales, et la bascule vers une SAS est bornée par trois déclencheurs écrits d'avance.
+
+### Ajouté
+- **Identité de l'éditeur dans `frontend/src/config/legal.ts`** : raison sociale `TAKA INSIDE`, forme « Association déclarée (loi du 1er juillet 1901), à but non lucratif », SIRET 914 156 666 00010 + RNA W133035692, siège statutaire 1 boulevard de la Pérouse 13008 Marseille, directeur de la publication Samuel DOKPONOU (Président). Nouvelle constante `LEGAL_BRAND_NOTE` affichée en tête des mentions légales : SOLID'EAT est présenté comme le nom d'une plateforme exploitée par l'association, pas comme une personne morale distincte.
+- **CGU** : l'association est nommée comme éditrice et percevant les frais de service ; il est précisé que le contrat de vente du repas est conclu directement entre le Cuisinier et le Convive.
+- **`docs/pm/ENTITE_JURIDIQUE_LANCEMENT.md`** : décision datée, état vérifié par sondes, limites du portage associatif (objet statutaire, seuil de 81 051 € de l'article 206-1-b du CGI, DAC7 et art. 242 bis), seuils de bascule vers une SAS Solideat + ESUS, variantes écartées, et les trois actions qui restent à Sam.
+
+### Modifié
+- **Médiateur de la consommation toujours vide, volontairement** : le bandeau « document en cours de finalisation » reste affiché tant que l'adhésion (CM2C, MEDICYS) n'est pas signée. Un médiateur inventé serait pire qu'un champ vide.
+
+### Constaté (non corrigé, action côté Sam)
+- **SIRENE contredit le récépissé préfectoral** : `recherche-entreprises.api.gouv.fr` renvoie toujours `51 AVENUE ANDRE ZENATTI 13008 MARSEILLE` pour le SIRET 914 156 666 00010, alors que les statuts du 02/03/2024 et le récépissé du 17/05/2024 actent le 1 boulevard de la Pérouse. Un récépissé préfectoral ne propage pas vers SIRENE : la mise à jour passe par le guichet unique INPI (`formalites.entreprises.gouv.fr`). Même cause que l'adresse obsolète de la fiche Dun & Bradstreet du compte Google Play de TAKA INSIDE. Les mentions légales publient le siège statutaire (le bon) ; c'est SIRENE qu'il faut aligner.
+- **Coût de bascule mesuré au plus bas** : 3 comptes Stripe Connect créés, 1 seul onboarding terminé, 24 comptes, 10 repas, 6 réservations, 1 paiement. Changer de compte plateforme aujourd'hui coûte 3 ré-onboardings ; chaque cuisinier supplémentaire augmente ce coût.
+
+### Vérifié
+- Suite frontend avant commit : `tsc` 0 erreur, vitest vert, `vite build` OK. Backend non touché.
+
 ## [2026-12-28] — Exploitabilité : adresses d'envoi, CI, sauvegarde prouvée, pages légales
 
 Quatre manques bloquants pour un lancement public, traités dans la même journée que le parcours KYC.

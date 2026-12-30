@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import Navigation from '../components/Navigation';
 import { colors } from '../utils/theme';
 import { getMainContentStyle, getPagePaddingBottom } from '../utils/layout';
-import { LEGAL_ENTITY, LEGAL_UPDATED_AT, missingLegalFields } from '../config/legal';
+import { LEGAL_ENTITY, LEGAL_BRAND_NOTE, LEGAL_UPDATED_AT, missingLegalFields } from '../config/legal';
 
 type Section = { title: string; body: React.ReactNode };
 
@@ -118,6 +118,7 @@ export function MentionsLegales() {
               <Info label="Siège social" value={LEGAL_ENTITY.address} />
               <Info label="Contact" value={LEGAL_ENTITY.contactEmail} />
               <Info label="Directeur de la publication" value={LEGAL_ENTITY.publicationDirector} />
+              <p style={{ ...p, marginTop: '12px', fontStyle: 'italic' }}>{LEGAL_BRAND_NOTE}</p>
             </div>
           ),
         },
@@ -203,9 +204,11 @@ export function CGU() {
                 proposée par un Cuisinier à un horaire et un lieu de retrait déterminés.
               </p>
               <p style={p}>
-                SOLID'EAT fournit un service d'intermédiaire technique de mise en relation. L'éditeur n'est ni
-                restaurateur, ni préparateur, ni transporteur de denrées alimentaires : le repas est préparé et cédé
-                par le Cuisinier au Convive.
+                SOLID'EAT fournit un service d'intermédiaire technique de mise en relation. Ce service est édité et
+                exploité par l'association TAKA INSIDE, qui perçoit à ce titre les frais de service définis à
+                l'article « Prix, frais et paiement ». L'éditeur n'est ni restaurateur, ni préparateur, ni
+                transporteur de denrées alimentaires : le repas est préparé et cédé par le Cuisinier au Convive, le
+                contrat de vente du repas étant conclu directement entre eux.
               </p>
             </div>
           ),
