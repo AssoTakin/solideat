@@ -28,7 +28,7 @@ La tentation est de créer une SASU « propre » avant le lancement. Coût réel
 
 Créer une société est la bonne décision au moment où il y a de la traction, pas avant : une SAS qui ne facture rien coûte 500 à 1 500 €/an en comptable et en obligations, et se crée en 15 jours quand le besoin est réel.
 
-**Le coût de bascule est aujourd'hui au plus bas et n'a jamais été aussi facile à mesurer : 3 comptes Connect à ré-onboarder, dont 1 seul finalisé.** Chaque cuisinier supplémentaire augmente mécaniquement ce coût. C'est précisément pour cela qu'il faut écrire le seuil maintenant (§4) : après 20 cuisiniers, la bascule n'est plus une formalité.
+**Le coût de bascule est aujourd'hui au plus bas et n'a jamais été aussi facile à mesurer : 3 comptes Connect à ré-onboarder, dont 1 seul finalisé.** Nuance vérifiée le 2026-12-30 : les comptes Connect sont rattachés au compte plateforme et non à son SIREN. Si Stripe accepte de changer l'entité juridique du compte existant au lieu d'exiger un nouveau compte, aucun cuisinier n'est ré-onboardé. La question est donc à poser au support Stripe avant de trancher — voir `OBJET_STATUTAIRE_EXTENSION.md`. Chaque cuisinier supplémentaire augmente mécaniquement ce coût dans l'hypothèse défavorable. C'est précisément pour cela qu'il faut écrire le seuil maintenant (§4) : après 20 cuisiniers, la bascule n'est plus une formalité.
 
 ---
 

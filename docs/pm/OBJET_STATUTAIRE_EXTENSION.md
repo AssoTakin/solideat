@@ -49,7 +49,37 @@ Une assemblée générale extraordinaire ajoute un alinéa à l'article « Objet
 5. Faire répercuter au répertoire SIRENE (formulaire INSEE, voir `ENTITE_JURIDIQUE_LANCEMENT.md` §5). L'APE ne change pas : « modification de la situation hors APE ».
 6. Mettre à jour `frontend/src/config/legal.ts` si la forme ou la dénomination évolue (ce n'est pas le cas ici).
 
-## Option B — Filiale : une SAS détenue par l'association
+## Option A bis — « et si on ne touchait pas aux statuts ? » (la vraie option clean)
+
+Sam a posé la bonne objection le 2026-12-30 : élargir l'objet d'une association culturelle pour y loger une marketplace, **c'est de la bidouille juridique**. C'est vrai. L'option A n'est pas sale — elle est *temporaire* : elle achète 12 à 24 mois de portage acceptable, elle ne règle pas la nature commerciale de l'activité. Si SOLID'EAT doit vivre plus de deux ans, la bonne réponse est une structure dédiée.
+
+Trois véhicules possibles, comparés sur ce qui compte ici :
+
+| | SAS / SASU SOLID'EAT | SCIC (ou SAS coopérative) | 2ᵉ association loi 1901 |
+|---|---|---|---|
+| Ce qu'elle règle | tout : commissions = CA normal, equity possible, ESUS, salariat | idem + gouvernance multi-parties prenantes (cuisiniers, convives, bénévoles) | séparation des missions, coût nul |
+| Ce qu'elle coûte | ~190–220 € (greffe + annonce légale), comptable 600–1 200 €/an | agrément préfectoral, 2 à 4 mois, réserves impartageables, capital variable | 0 €, mais nouveau SIREN |
+| Délai | 10 jours + compte pro 48 h (Qonto/Shine) | 2 à 4 mois | 2 à 4 semaines |
+| Equity | oui | oui, mais plafonnée et à parts non spéculatives | non |
+| Subventions publiques | non (la structure qui les reçoit reste l'association) | oui, souvent | oui |
+| Pertinent à 0 vente ? | oui, c'est le moins cher des trois qui règle le problème | non — surdimensionné | non — même question fiscale, sans equity |
+
+**Recommandation : SAS, avec l'association au capital (même symboliquement) et une convention de partenariat.** L'association garde la mission culturelle, les subventions et le récit d'impact ; la SAS porte l'activité commerciale, la marque et les flux. C'est le schéma standard des projets ESS qui passent à l'échelle.
+
+**Le point technique qui change tout, et que j'avais annoncé de travers** : le coût de cette bascule n'est pas « ré-onboarding de tous les cuisiniers ». Les comptes Connect sont rattachés au **compte plateforme**, pas à son SIREN. Si Stripe accepte de modifier l'entité juridique du compte existant (nom, SIREN, forme) plutôt que d'exiger un nouveau compte, les 3 comptes Connect suivent sans ré-onboarding. À faire trancher par le support Stripe **avant** de créer la SAS — la réponse conditionne le calendrier. Si Stripe refuse, alors seulement on recrée un compte et on ré-onboarde.
+
+**Quand créer la SAS ?** Pas pour faire joli : **au premier euro de commission réellement dû**, c'est-à-dire à la première réservation payante — pas aux 500 repas/mois du §4, qui était un seuil de confort. D'ici là, la franchise de commission (10 premiers repas) et le lancement à 0 vente rendent le portage associatif fiscalement neutre.
+
+**Corollaire, et c'est la décision à prendre maintenant** : si la SAS arrive au premier euro encaissé, **ne pas modifier les statuts de l'association du tout**. Une AGE d'extension d'objet qui devient obsolète en trois mois crée plus de confusion (préfecture, Stripe, partners) qu'elle n'en évite. L'option A ne se justifie que si le choix est de garder SOLID'EAT dans l'association pour de bon.
+
+**Arbre de décision**
+
+- SOLID'EAT reste dans TAKA INSIDE ≥ 2 ans, sans investisseur → **option A** (AGE, 0 €, 2–4 semaines).
+- SOLID'EAT doit lever, salarier un fondateur, ou l'activité commerciale devient majoritaire → **SAS dédiée**, et l'objet statutaire de l'association n'est pas touché.
+- Gouvernance réellement partagée avec les cuisiniers dès le lancement → **SCIC**, mais pas avant 50 cuisiniers actifs.
+
+
+## Option B — Filiale : une SAS détenue par l'association (variante de l'option A bis)
 
 L'association reste propriétaire de la mission et des marques ; une SAS porte l'activité commerciale.
 
