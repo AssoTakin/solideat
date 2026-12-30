@@ -72,7 +72,21 @@ La base SIRENE (celle que lisent Stripe, les banques, Dun & Bradstreet, Google e
 
 Les deux sont donc « vrais » à des titres différents : le récépissé fait foi entre les parties, SIRENE fait foi pour les tiers. Un contrôle automatisé de Stripe, de la banque ou d'un appel d'offres compare l'adresse publiée sur le site à SIRENE et conclut à une incohérence. C'est exactement le mécanisme qui bloque encore la fiche Dun & Bradstreet du compte Google Play de TAKA INSIDE — **même cause, même correctif.**
 
-**Correctif, gratuit, ~20 minutes** : mise à jour de l'établissement sur `formalites.entreprises.gouv.fr` (guichet unique INPI), rubrique « Modifier une association », en joignant le récépissé du 17/05/2024 et les statuts du 02/03/2024. La propagation à SIRENE prend 1 à 3 semaines. Un récépissé préfectoral seul ne met pas SIRENE à jour : c'est le piège.
+**La déclaration est faite, et elle est complète.** Récépissé de déclaration de modification n° W133035692 délivré le **17 mai 2024** par la sous-préfecture d'Istres (déclaration du 15/03/2024, décision du 02/03/2024, siège 1 boulevard de la Pérouse). Son propre NOTA le dit : « L'insertion au Journal Officiel des modifications portant sur le titre, l'objet, le siège social d'une association est facultative. Elle ne peut être exigée des tiers car le récépissé délivré par les services préfectoraux fait foi dans tous les cas. » **Il n'y a donc rien à redéclarer, et rien à publier au JOAFE.** Ne jamais renvoyer l'utilisateur vers le téléservice e-modification : ce serait lui faire refaire une formalité déjà faite.
+
+**Le seul organisme à saisir est l'INSEE**, et le circuit dépend d'un critère :
+
+| Situation de l'association | Organisme compétent |
+|---|---|
+| Employeur de personnel salarié (cotisations URSSAF) | URSSAF |
+| Non employeur mais redevable de TVA ou d'IS | Service des impôts des entreprises (SIE) |
+| Ni l'un ni l'autre | **INSEE, formulaire « associations »** |
+
+Le formulaire INSEE dédié aux associations et organismes (source : `insee.fr/fr/information/2015544` et `insee.fr/fr/information/7936646`, pages mises à jour le 11/12/2023 et le 07/03/2024) : **https://www.insee.fr/fr/information/7936646**
+
+Champs à remplir : Siren `914156666`, type de demande **« Modification de la situation hors APE »**, message indiquant le nouveau siège, et **pièces jointes : le récépissé du 17/05/2024 + les statuts du 02/03/2024**. Réponse annoncée « en quelques jours ouvrés ». Pourquoi le registre n'a pas suivi tout seul : la préfecture ne pousse pas systématiquement vers l'INSEE, et un récépissé seul ne modifie pas SIRENE — c'est l'INSEE qui alimente Stripe, les banques et Dun & Bradstreet.
+
+Contrôle après coup (l'API publique doit renvoyer la nouvelle adresse) : `curl -s "https://recherche-entreprises.api.gouv.fr/search?q=914156666"`. Si l'adresse n'a pas bougé au bout de trois semaines, relancer le même formulaire en citant la première demande.
 
 En attendant, les mentions légales affichent le siège **statutaire** (1 bd de la Pérouse), qui est le bon. Si un partenaire demande une justification, la réponse est le récépissé + les statuts.
 
